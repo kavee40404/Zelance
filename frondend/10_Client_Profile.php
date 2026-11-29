@@ -66,7 +66,7 @@ $client = $stmt->fetch();
     <div class="kpi-grid mb-24">
       <div class="kpi-card">
         <span class="kpi-label">Total Platform Spend</span>
-        <div class="kpi-num">LKR 0.00</div>
+        <div class="kpi-num">LKR <?php echo number_format($client['total_spent'], 2); ?></div>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Projects Funded</span>
@@ -74,7 +74,7 @@ $client = $stmt->fetch();
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Verification Status</span>
-        <div class="kpi-num text-success">Verified</div>
+        <div class="kpi-num text-success"><?php echo htmlspecialchars($client['verified_status']); ?></div>
       </div>
     </div>
 
@@ -82,18 +82,18 @@ $client = $stmt->fetch();
     <!-- Connecting database here: this form saves company_name, contact_person, and industry into the CLIENTS table for this client_id. -->
     <div class="form-card">
       <h2 class="title card-title-sm">Company Details</h2>
-      <form method="post" action="#">
+      <form method="post" action="../backend/save_client_profile.php">
         <div class="grid-2col">
           <div class="form-group">
             <label class="label">Company Name</label>
             <div class="input-box">
-              <input type="text" name="company_name" required>
+            <input type="text" name="company_name" value="<?php echo htmlspecialchars($client['company_name']); ?>" required>
             </div>
           </div>
           <div class="form-group">
             <label class="label">Industry Sector</label>
             <div class="input-box">
-              <input type="text" name="industry" required>
+            <input type="text" name="industry" value="<?php echo htmlspecialchars($client['industry']); ?>" required>
             </div>
           </div>
         </div>
@@ -102,13 +102,13 @@ $client = $stmt->fetch();
           <div class="form-group">
             <label class="label">Headquarters Location</label>
             <div class="input-box">
-              <input type="text" name="headquarters">
+            <input type="text" name="headquarters" value="<?php echo htmlspecialchars($client['company_address']); ?>">
             </div>
           </div>
           <div class="form-group">
             <label class="label">Contact Person</label>
             <div class="input-box">
-              <input type="text" name="contact_person" required>
+            <input type="text" name="contact_person" value="<?php echo htmlspecialchars($client['full_name']); ?>" required>
             </div>
           </div>
         </div>
