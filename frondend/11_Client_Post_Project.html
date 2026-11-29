@@ -46,79 +46,77 @@
     <!-- Connecting database here: this form saves project_title, category, budget, project_description, and deadline into the PROJECTS table. -->
     <div class="post-layout-grid">
       <div class="form-card">
-        <form method="post" action="../backend/save_project.php">
-          <div class="form-group">
-            <label class="label">Project Advertisement Title</label>
-            <div class="input-box">
-              <input type="text" name="project_title" required>
-            </div>
-          </div>
-
-          <div class="grid-2col mt-12">
-            <div class="form-group">
-              <label class="label">AI Domain Category</label>
-              <div class="input-box">
-                <select name="ai_area" required>
-                  <option value="GENAI">Generative AI & LLMs</option>
-                  <option value="VISION">Computer Vision & Detection</option>
-                  <option value="NLP">Natural Language Processing</option>
-                  <option value="ML">Predictive Modeling & ML</option>
-                  <option value="DEEP_LEARNING">Deep Learning</option>
-                  <option value="DATA_ANALYTICS">Data Analytics</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-group">
-              <label class="label">Estimated Budget (USD)</label>
-              <div class="input-box">
-                <input type="number" name="budget" min="50" max="100000" step="10" required>
-              </div>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label">Technical Scope of Work & Requirements</label>
-            <div class="textarea-box">
-              <textarea name="description" rows="4" required></textarea>
-            </div>
-          </div>
-
-          <div class="grid-2col mt-12">
-            <div class="form-group">
-              <label class="label">Project Deadline Date</label>
-              <div class="input-box">
-                <input type="date" name="deadline_date" required>
-              </div>
-            </div>
-            <div class="form-group">
-              <label class="label">Primary Required AI Skill</label>
-              <div class="input-box">
-                <select name="skill_id" required>
-                  <option value="9">QLoRA Fine-Tuning (GenAI)</option>
-                  <option value="1">scikit-learn (ML)</option>
-                  <option value="2">XGBoost (ML)</option>
-                  <option value="3">PyTorch (Deep Learning)</option>
-                  <option value="4">TensorFlow (Deep Learning)</option>
-                  <option value="5">Hugging Face Transformers (NLP)</option>
-                  <option value="6">spaCy (NLP)</option>
-                  <option value="7">YOLOv8 (Vision)</option>
-                  <option value="8">OpenCV (Vision)</option>
-                  <option value="10">Pandas & NumPy (Data Analytics)</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" class="btn-terracotta mt-20 w-full">
-            Publish Advertisement to Marketplace <span>→</span>
-          </button>
-        </form>
 
 
+        
 
+<form method="post" action="../backend/save_project.php">
+  <div class="form-group">
+    <label class="label">Project Advertisement Title</label>
+    <div class="input-box">
+      <input type="text" name="project_title" required>
+    </div>
+  </div>
 
+  <div class="grid-2col mt-12">
+    <div class="form-group">
+      <label class="label">AI Domain Category</label>
+      <div class="input-box">
+        <select name="ai_area" required>
+          <option value="GENAI">Generative AI &amp; LLMs</option>
+          <option value="VISION">Computer Vision &amp; Detection</option>
+          <option value="NLP">Natural Language Processing</option>
+          <option value="ML">Predictive Modeling &amp; ML</option>
+          <option value="DEEP_LEARNING">Deep Learning</option>
+          <option value="DATA_ANALYTICS">Data Analytics</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="label">Estimated Budget (USD)</label>
+      <div class="input-box">
+        <input type="number" name="budget" min="50" max="100000" step="10" required>
+      </div>
+    </div>
+  </div>
 
+  <div class="form-group mt-12">
+    <label class="label">Technical Scope of Work &amp; Requirements</label>
+    <div class="textarea-box">
+      <textarea name="description" rows="4" required></textarea>
+    </div>
+  </div>
 
+  <div class="grid-2col mt-12">
+    <div class="form-group">
+      <label class="label">Project Deadline Date</label>
+      <div class="input-box">
+        <input type="date" name="deadline_date" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="label">Primary Required AI Skill</label>
+      <div class="input-box">
+        <select name="skill_id" required>
+          <option value="9">QLoRA Fine-Tuning (GenAI)</option>
+          <option value="1">scikit-learn (ML)</option>
+          <option value="2">XGBoost (ML)</option>
+          <option value="3">PyTorch (Deep Learning)</option>
+          <option value="4">TensorFlow (Deep Learning)</option>
+          <option value="5">Hugging Face Transformers (NLP)</option>
+          <option value="6">spaCy (NLP)</option>
+          <option value="7">YOLOv8 (Vision)</option>
+          <option value="8">OpenCV (Vision)</option>
+          <option value="10">Pandas &amp; NumPy (Data Analytics)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <button type="submit" class="btn-terracotta mt-20 w-full">
+    Publish Advertisement to Marketplace <span>&rarr;</span>
+  </button>
+</form>
 
 
       </div>

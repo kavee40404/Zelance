@@ -1,9 +1,4 @@
 <?php
-/**
- * Zelance Platform - Save Project Handler
- * Part: Part C (Client Projects)
- */
-
 session_start();
 require_once __DIR__ . '/db_connect.php';
 
@@ -43,8 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ':skill_id'         => $skill_id,
             ':requirement_note' => $requirement_note
         ]);
+        $stmt->closeCursor();
     } catch (PDOException $e) {
-        error_log("Project save error: " . $e->getMessage());
         die("Database error saving project: " . htmlspecialchars($e->getMessage()));
     }
 
