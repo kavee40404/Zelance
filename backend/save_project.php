@@ -1,18 +1,21 @@
 <?php
-
+/**
+ * Zelance Platform - Save Project Handler
+ * Part: Part C (Client Projects)
+ */
 
 session_start();
 require_once __DIR__ . '/db_connect.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $project_title   = trim($_POST['project_title'] ?? '');
-    $description     = trim($_POST['description'] ?? '');
-    $ai_area         = trim($_POST['ai_area'] ?? 'ML');
-    $budget          = floatval($_POST['budget'] ?? 100.00);
-    $deadline_date   = $_POST['deadline_date'] ?? date('Y-m-d', strtotime('+30 days'));
-    $skill_id        = intval($_POST['skill_id'] ?? 1);
+    $project_title    = trim($_POST['project_title'] ?? '');
+    $description      = trim($_POST['description'] ?? '');
+    $ai_area          = trim($_POST['ai_area'] ?? 'ML');
+    $budget           = floatval($_POST['budget'] ?? 100.00);
+    $deadline_date    = $_POST['deadline_date'] ?? date('Y-m-d', strtotime('+30 days'));
+    $skill_id         = intval($_POST['skill_id'] ?? 1);
     $requirement_note = trim($_POST['requirement_note'] ?? 'Primary required competency');
-    $client_id       = intval($_SESSION['client_id'] ?? ($_SESSION['user_id'] ?? 1));
+    $client_id        = intval($_SESSION['client_id'] ?? ($_SESSION['user_id'] ?? 1));
 
     if ($project_title === '' || $description === '') {
         die("Please fill in project title and description. <a href='javascript:history.back()'>Go back</a>");
@@ -42,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
     } catch (PDOException $e) {
         error_log("Project save error: " . $e->getMessage());
-        die("Failed to save project: " . htmlspecialchars($e->getMessage()));
+        die("Database error saving project: " . htmlspecialchars($e->getMessage()));
     }
 
     header("Location: ../frondend/12_Client_Review_Proposals.html");
