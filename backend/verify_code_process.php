@@ -21,7 +21,7 @@ if ($code == '824910') {
         $stmt = $conn->prepare("UPDATE CLIENTS SET verified_status = 'VERIFIED' WHERE client_id = ?");
         $stmt->execute([$user_id]);
 
-        header("Location: ../frondend/10_Client_Profile.html");
+        header("Location: ../frondend/10_Client_Profile.php");
         exit;
     } else {
         header("Location: ../frondend/06_Freelancer_Step1_Personal.html");

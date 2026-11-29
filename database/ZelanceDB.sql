@@ -1,8 +1,8 @@
-
 -- Kaveesha's Part- Part A
 
 
 CREATE DATABASE ZelanceDB;
+Go
 USE ZelanceDB;
 
 
@@ -46,20 +46,32 @@ CREATE TABLE AI_SERVICES (
 
 INSERT INTO USERS (full_name, email, password_hash, role, status)
 VALUES
-('Kaveesha Fernando',       'kaveeshafernando@gmail.com',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Madusha Sewmina',        'madushasewmina@gmail.com',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('chamod Perera',  'chamodperera@gmail.com',   'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Sithmi Manthirathna',    'sithmimanthirathna@outlook.com',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Tharindu Rajapaksa', 'tharindu@kandyhealthai.lk',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Malini Gunasekara',  'malini@gallelogistics.lk',   'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('SanjeewaBandara',    'sanjeewa@ceylonretail.lk',   'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Kavindi Senanayake', 'kavindi@islandagritech.lk',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Pradeep Fernando',   'pradeep@lankainsure.lk',     'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Ruwan Dissanayake',  'ruwan@colomboporttech.lk',   'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Ishara Fernando',    'ishara@zelance.hotmail.com', 'hash_demo_123', 'FREELANCER', 'ACTIVE'),
-('Kasun Wijesinghe',   'kasun@zelance.dev',          'hash_demo_123', 'FREELANCER', 'ACTIVE'),
-('Dilani Jayasuriya',  'dilani@zelance.dev',         'hash_demo_123', 'FREELANCER', 'ACTIVE'),
-('System Admin',       'admin@zelance.dev',          'hash_demo_123', 'ADMIN', 'ACTIVE');
+-- 10 Clients (user_id 1 to 10)
+('Kaveesha Fernando',   'kaveeshafernando@gmail.com',     'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Madusha Sewmina',     'madushasewmina@gmail.com',       'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('chamod Perera',       'chamodperera@gmail.com',         'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Sithmi Manthirathna', 'sithmimanthirathna@outlook.com', 'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Tharindu Rajapaksa',  'tharindu@kandyhealthai.lk',      'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Malini Gunasekara',   'malini@gallelogistics.lk',       'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Sanjeewa Bandara',    'sanjeewa@ceylonretail.lk',       'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Kavindi Senanayake',  'kavindi@islandagritech.lk',      'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Pradeep Fernando',    'pradeep@lankainsure.lk',         'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Ruwan Dissanayake',   'ruwan@colomboporttech.lk',       'hash_demo_123', 'CLIENT',     'ACTIVE'),
+
+-- 10 Freelancers (user_id 11 to 20)
+('Ishara Fernando',     'ishara@zelance.hotmail.com',     'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Kasun Wijesinghe',    'kasun@zelance.dev',              'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Dilani Jayasuriya',   'dilani@zelance.dev',             'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Nuwan Perera',        'nuwan@zelance.dev',              'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Thilini Silva',       'thilini@zelance.dev',            'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Supun Ratnayake',     'supun@zelance.dev',              'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Ashani De Silva',     'ashani@zelance.dev',             'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Chathura Jayaweera',  'chathura@zelance.dev',           'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Nadeesha Kumari',     'nadeesha@zelance.dev',           'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Dinuka Samarasinghe', 'dinuka@zelance.dev',             'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+
+-- 1 Admin (user_id 21)
+('System Admin',        'admin@zelance.dev',              'hash_demo_123', 'ADMIN',      'ACTIVE');
 
 
 
@@ -119,24 +131,16 @@ VALUES
 USE ZelanceDB;
 
 --Creating 5% paltform Fee
-
+Go
 CREATE FUNCTION fn_calculate_platform_fee (@amount DECIMAL(10,2))
 RETURNS DECIMAL(10,2)
 AS
 BEGIN
     RETURN @amount * 0.05;
 END;
+Go
 
-SELECT dbo.fn_calculate_platform_fee(100000.00) AS PlatformFee;
-
-
-
-
-
-
-
-
-
+-- SELECT dbo.fn_calculate_platform_fee(100000.00) AS PlatformFee;
 
 -- =============================================
 -- PART B: FREELANCER TABLES
@@ -242,89 +246,6 @@ GO
 PRINT 'Part B tables created successfully.';
 GO
 
-USE ZelanceDB;
-GO
-
-CREATE TABLE dbo.FREELANCERS
-(
-    freelancer_id INT NOT NULL,
-    headline NVARCHAR(150) NOT NULL,
-    bio_summary NVARCHAR(MAX) NULL,
-    location NVARCHAR(100) NOT NULL,
-    university NVARCHAR(150) NULL,
-    years_experience INT NULL,
-    github_url NVARCHAR(255) NULL,
-    hourly_rate DECIMAL(10,2) NULL,
-    availability NVARCHAR(50)
-        DEFAULT 'Full time',
-    total_earned DECIMAL(10,2)
-        DEFAULT 0.00,
-
-    CONSTRAINT PK_FREELANCERS
-        PRIMARY KEY (freelancer_id),
-
-    CONSTRAINT FK_FREELANCERS_USERS
-        FOREIGN KEY (freelancer_id)
-        REFERENCES dbo.USERS(user_id),
-
-    CONSTRAINT CK_FREELANCERS_YEARS
-        CHECK (years_experience >= 0),
-
-    CONSTRAINT CK_FREELANCERS_RATE
-        CHECK (hourly_rate >= 10)
-);
-GO
-
-CREATE TABLE dbo.FREELANCER_SKILLS
-(
-    freelancer_id INT NOT NULL,
-    skill_id INT NOT NULL,
-    skill_level NVARCHAR(20) NULL,
-    years_experience INT NULL,
-
-    CONSTRAINT PK_FREELANCER_SKILLS
-        PRIMARY KEY (freelancer_id, skill_id),
-
-    CONSTRAINT FK_FREELANCER_SKILLS_FREELANCERS
-        FOREIGN KEY (freelancer_id)
-        REFERENCES dbo.FREELANCERS(freelancer_id),
-
-    CONSTRAINT FK_FREELANCER_SKILLS_AI_SKILLS
-        FOREIGN KEY (skill_id)
-        REFERENCES dbo.AI_SKILLS(skill_id),
-
-    CONSTRAINT CK_FREELANCER_SKILLS_LEVEL
-        CHECK (skill_level IN
-        ('Beginner', 'Intermediate', 'Expert')),
-
-    CONSTRAINT CK_FREELANCER_SKILLS_YEARS
-        CHECK (years_experience >= 0)
-);
-GO
-
-
-CREATE TABLE dbo.FREELANCER_SERVICES
-(
-    freelancer_id INT NOT NULL,
-    service_id INT NOT NULL,
-    my_price DECIMAL(10,2) NULL,
-
-    CONSTRAINT PK_FREELANCER_SERVICES
-        PRIMARY KEY (freelancer_id, service_id),
-
-    CONSTRAINT FK_FREELANCER_SERVICES_FREELANCERS
-        FOREIGN KEY (freelancer_id)
-        REFERENCES dbo.FREELANCERS(freelancer_id),
-
-    CONSTRAINT FK_FREELANCER_SERVICES_AI_SERVICES
-        FOREIGN KEY (service_id)
-        REFERENCES dbo.AI_SERVICES(service_id),
-
-    CONSTRAINT CK_FREELANCER_SERVICES_PRICE
-        CHECK (my_price >= 0)
-);
-GO
-
 
 
 
@@ -353,52 +274,52 @@ INSERT INTO dbo.FREELANCERS
     availability
 )
 VALUES
-(1, 'Machine Learning Engineer',
+(11, 'Machine Learning Engineer',
  'Experienced in building predictive models and machine learning solutions.',
  'Colombo, Sri Lanka', 'NSBM Green University',
  2, 'https://github.com/sample-freelancer1', 35.00, 'Full time'),
 
-(2, 'Deep Learning Specialist',
+(12, 'Deep Learning Specialist',
  'Develops neural networks and deep learning applications.',
  'Kandy, Sri Lanka', 'University of Peradeniya',
  3, 'https://github.com/sample-freelancer2', 45.00, 'Part time'),
 
-(3, 'NLP Engineer',
+(13, 'NLP Engineer',
  'Works on text processing, chatbots and natural language applications.',
  'Galle, Sri Lanka', 'University of Moratuwa',
  2, 'https://github.com/sample-freelancer3', 40.00, 'Full time'),
 
-(4, 'Computer Vision Developer',
+(14, 'Computer Vision Developer',
  'Builds image recognition and computer vision systems.',
  'Negombo, Sri Lanka', 'NSBM Green University',
  4, 'https://github.com/sample-freelancer4', 50.00, 'Full time'),
 
-(5, 'Generative AI Developer',
+(15, 'Generative AI Developer',
  'Creates AI-powered applications using generative AI technologies.',
  'Kurunegala, Sri Lanka', 'SLIIT',
  2, 'https://github.com/sample-freelancer5', 55.00, 'Part time'),
 
-(6, 'Data Analytics Specialist',
+(16, 'Data Analytics Specialist',
  'Provides data analysis, visualization and business insights.',
  'Matara, Sri Lanka', 'University of Ruhuna',
  3, 'https://github.com/sample-freelancer6', 30.00, 'Full time'),
 
-(7, 'AI Research Assistant',
+(17, 'AI Research Assistant',
  'Supports AI research, experimentation and model evaluation.',
  'Colombo, Sri Lanka', 'University of Colombo',
  1, 'https://github.com/sample-freelancer7', 25.00, 'Part time'),
 
-(8, 'AI Automation Developer',
+(18, 'AI Automation Developer',
  'Develops automation solutions using AI and machine learning.',
  'Ja-Ela, Sri Lanka', 'NSBM Green University',
  3, 'https://github.com/sample-freelancer8', 42.00, 'Full time'),
 
-(9, 'AI Model Deployment Engineer',
+(19, 'AI Model Deployment Engineer',
  'Deploys and maintains machine learning models in production.',
  'Panadura, Sri Lanka', 'SLIIT',
  4, 'https://github.com/sample-freelancer9', 60.00, 'Full time'),
 
-(10, 'AI Data Scientist',
+(20, 'AI Data Scientist',
  'Builds data-driven models and performs statistical analysis.',
  'Nuwara Eliya, Sri Lanka', 'University of Peradeniya',
  2, 'https://github.com/sample-freelancer10', 38.00, 'Part time');
@@ -416,24 +337,24 @@ INSERT INTO dbo.FREELANCER_SKILLS
     years_experience
 )
 VALUES
-(1, 1, 'Expert', 2),
-(1, 2, 'Intermediate', 1),
-(2, 3, 'Expert', 3),
-(2, 4, 'Intermediate', 2),
-(3, 5, 'Expert', 2),
-(3, 6, 'Intermediate', 1),
-(4, 7, 'Expert', 4),
-(4, 8, 'Intermediate', 2),
-(5, 9, 'Expert', 2),
-(6, 10, 'Expert', 3),
-(7, 1, 'Beginner', 1),
-(7, 5, 'Intermediate', 1),
-(8, 2, 'Expert', 3),
-(8, 9, 'Intermediate', 2),
-(9, 3, 'Expert', 4),
-(9, 7, 'Intermediate', 2),
-(10, 6, 'Expert', 2),
-(10, 10, 'Intermediate', 1);
+(11, 1, 'Expert', 2),
+(11, 2, 'Intermediate', 1),
+(12, 3, 'Expert', 3),
+(12, 4, 'Intermediate', 2),
+(13, 5, 'Expert', 2),
+(13, 6, 'Intermediate', 1),
+(14, 7, 'Expert', 4),
+(14, 8, 'Intermediate', 2),
+(15, 9, 'Expert', 2),
+(16, 10, 'Expert', 3),
+(17, 1, 'Beginner', 1),
+(17, 5, 'Intermediate', 1),
+(18, 2, 'Expert', 3),
+(18, 9, 'Intermediate', 2),
+(19, 3, 'Expert', 4),
+(19, 7, 'Intermediate', 2),
+(20, 6, 'Expert', 2),
+(20, 10, 'Intermediate', 1);
 GO
 
 SELECT *
@@ -449,24 +370,24 @@ INSERT INTO dbo.FREELANCER_SERVICES
     my_price
 )
 VALUES
-(1, 1, 18000.00),
-(1, 2, 14000.00),
-(2, 3, 28000.00),
-(2, 4, 22000.00),
-(3, 5, 17000.00),
-(3, 6, 19000.00),
-(4, 7, 23000.00),
-(4, 8, 13000.00),
-(5, 9, 27000.00),
-(6, 10, 12000.00),
-(7, 1, 16000.00),
-(7, 5, 15000.00),
-(8, 2, 13500.00),
-(8, 9, 24000.00),
-(9, 3, 30000.00),
-(9, 7, 21000.00),
-(10, 6, 18500.00),
-(10, 10, 11000.00);
+(11, 1, 18000.00),
+(11, 2, 14000.00),
+(12, 3, 28000.00),
+(12, 4, 22000.00),
+(13, 5, 17000.00),
+(13, 6, 19000.00),
+(14, 7, 23000.00),
+(14, 8, 13000.00),
+(15, 9, 27000.00),
+(16, 10, 12000.00),
+(17, 1, 16000.00),
+(17, 5, 15000.00),
+(18, 2, 13500.00),
+(18, 9, 24000.00),
+(19, 3, 30000.00),
+(19, 7, 21000.00),
+(20, 6, 18500.00),
+(20, 10, 11000.00);
 GO
 
 SELECT *
@@ -563,17 +484,17 @@ GO
 
 INSERT INTO dbo.PROPOSALS (project_id, freelancer_id, bid_amount, delivery_days, message, proposal_status)
 VALUES
-(1, 1,  3200.00, 14, 'Experienced in QLoRA fine-tuning and legal NLP pipelines; 14-day delivery.', 'PENDING'),
-(1, 2,  3400.00, 12, 'Can deliver quantized fine-tuned model and evaluation benchmark in 12 days.', 'PENDING'),
-(1, 3,  3000.00, 18, 'Strong NLP background with transformer text extraction pipelines.', 'PENDING'),
-(2, 4,  1750.00, 10, 'Built YOLOv8 inspection models for industrial visual quality checks.', 'PENDING'),
-(3, 3,  1150.00, 8,  'Experienced with transformer classification on low-resource text.', 'PENDING'),
-(4, 1,  2300.00, 12, 'Strong experience with tabular ML and feature engineering.', 'PENDING'),
-(5, 2,  2800.00, 15, 'Experienced in PyTorch deep learning training and tuning.', 'PENDING'),
-(6, 6,  1450.00, 9,  'Can analyze transit logs and build predictive features.', 'PENDING'),
-(7, 8,  1050.00, 7,  'Ready to deliver churn scoring pipeline with clear metrics.', 'PENDING'),
-(8, 6,  900.00,  6,  'Will clean raw CSVs in Pandas and summarize key trends.', 'PENDING'),
-(9, 10, 1700.00, 10, 'Experienced with spaCy custom entity extraction workflows.', 'PENDING');
+(1, 11, 3200.00, 14, 'Experienced in QLoRA fine-tuning and legal NLP pipelines; 14-day delivery.', 'PENDING'),
+(1, 12, 3400.00, 12, 'Can deliver quantized fine-tuned model and evaluation benchmark in 12 days.', 'PENDING'),
+(1, 13, 3000.00, 18, 'Strong NLP background with transformer text extraction pipelines.', 'PENDING'),
+(2, 14, 1750.00, 10, 'Built YOLOv8 inspection models for industrial visual quality checks.', 'PENDING'),
+(3, 13, 1150.00, 8,  'Experienced with transformer classification on low-resource text.', 'PENDING'),
+(4, 11, 2300.00, 12, 'Strong experience with tabular ML and feature engineering.', 'PENDING'),
+(5, 12, 2800.00, 15, 'Experienced in PyTorch deep learning training and tuning.', 'PENDING'),
+(6, 16, 1450.00, 9,  'Can analyze transit logs and build predictive features.', 'PENDING'),
+(7, 18, 1050.00, 7,  'Ready to deliver churn scoring pipeline with clear metrics.', 'PENDING'),
+(8, 16, 900.00,  6,  'Will clean raw CSVs in Pandas and summarize key trends.', 'PENDING'),
+(9, 20, 1700.00, 10, 'Experienced with spaCy custom entity extraction workflows.', 'PENDING');
 GO
 
 
@@ -622,20 +543,22 @@ END;
 GO
 
 
+-- View has to start from here since SQL reads top-to-bottom and Part C's tables must exist first - Kaveesha.
+-- Shows each client's total spent, open project count, and total proposals received
+GO
+
+CREATE VIEW vw_client_expenditure_summary AS
+SELECT 
+    c.client_id,
+    c.company_name,
+    c.total_spent,
+    COUNT(DISTINCT CASE WHEN p.project_status = 'OPEN' THEN p.project_id END) AS open_projects,
+    COUNT(DISTINCT pr.proposal_id) AS total_proposals
+FROM CLIENTS c
+LEFT JOIN PROJECTS p ON c.client_id = p.client_id
+LEFT JOIN PROPOSALS pr ON p.project_id = pr.project_id
+GROUP BY c.client_id, c.company_name, c.total_spent;
+GO
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+-- SELECT * FROM vw_client_expenditure_summary;

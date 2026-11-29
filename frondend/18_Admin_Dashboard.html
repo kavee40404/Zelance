@@ -3,9 +3,146 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Zelance - Admin Dashboard</title>
+     <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/zelance.css">
 </head>
-<body>
+<body class="admin-layout">
+
+    <aside class="admin-sidebar">
+    <div>
+      <div class="brand-wrap">
+        <div class="star-icon"></div>
+        <span class="brand-title brand-title-light">Zelance Admin</span>
+      </div>
+      <nav class="side-nav-menu admin-menu-list">
+        <a href="18_Admin_Dashboard.html" class="side-nav-item active">Overview &amp; Metrics</a>
+        <a href="10_Client_Profile.html" class="side-nav-item">User Management</a>
+        <a href="14_Freelancer_Browse_Projects.html" class="side-nav-item">Project Postings</a>
+        <a href="16_Payment.html" class="side-nav-item">Payments &amp; Balances</a>
+        <a href="01_Home_Landing.html" class="side-nav-item">Public Site</a>
+      </nav>
+    </div>
+
+    <div class="admin-user-pill">
+      <div class="user-avatar-circle admin-avatar-bg">AD</div>
+      <div>
+        <div class="admin-user-title">Administrator</div>
+        <div class="admin-user-sub">System Operations</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="admin-main-stage">
+    <div class="page-header-row">
+      <p class="section-eyebrow">Platform Administration</p>
+      <h1 class="page-title">Admin Dashboard</h1>
+      <p class="page-subtext">Monitor active engagements, platform volume, and system verification logs.</p>
+    </div>
+
+    <!-- Connecting database here: This section aggregates platform statistics from USERS, PROJECTS, and PAYMENTS tables using stored procedures and views. -->
+
+    <!-- KPI Metric Cards Grid -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Users</span>
+        <div class="kpi-val">1,248</div>
+        <p class="subtext">820 Freelancers &bull; 428 Clients</p>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Active AI Projects</span>
+        <div class="kpi-val">142</div>
+        <p class="subtext">38 Open Bidding &bull; 94 In Progress</p>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Volume Protected</span>
+        <div class="kpi-val">$184,250</div>
+        <p class="subtext">Platform Fee Yield: $9,212.50</p>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Platform Health</span>
+        <div class="kpi-val text-success">100%</div>
+        <p class="subtext">All Services Operational</p>
+      </div>
+    </div>
+
+    <!-- Tables Split Grid -->
+    <div class="dashboard-split-grid mt-20">
+      <!-- Recent Payment Transactions -->
+      <div class="panel-card">
+        <h2 class="title panel-title-text">Recent Payment Transactions</h2>
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Project</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>#TXN-901</td>
+              <td>Fine-tune Llama 3 (70B)</td>
+              <td>$3,360.00</td>
+              <td><span class="status-pill status-held">HELD IN DEPOSIT</span></td>
+            </tr>
+            <tr>
+              <td>#TXN-898</td>
+              <td>Autonomous Agent Swarm</td>
+              <td>$4,800.00</td>
+              <td><span class="status-pill status-active">RELEASED</span></td>
+            </tr>
+            <tr>
+              <td>#TXN-895</td>
+              <td>Computer Vision Pipeline</td>
+              <td>$1,950.00</td>
+              <td><span class="status-pill status-active">RELEASED</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Activity Logs -->
+      <div class="panel-card">
+        <h2 class="title panel-title-text">Recent System Activity Logs</h2>
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Entity</th>
+              <th>Time</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Milestone Submitted</td>
+              <td>#PROJECT-1</td>
+              <td>10 mins ago</td>
+              <td><span class="status-pill status-held">PENDING</span></td>
+            </tr>
+            <tr>
+              <td>User Verified</td>
+              <td>kaveesha@ai.dev</td>
+              <td>2 hours ago</td>
+              <td><span class="status-pill status-active">VERIFIED</span></td>
+            </tr>
+            <tr>
+              <td>Project Advertised</td>
+              <td>NeuralCloud Inc.</td>
+              <td>4 hours ago</td>
+              <td><span class="status-pill status-active">PUBLISHED</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+
     
 </body>
 </html>
