@@ -105,7 +105,133 @@
         </form>
       </div>
     </div>
+
+    <!-- // sithmi -->
+    <section id="accepted-progress-section" class="mt-20 mb-20">
+      <div class="page-header-row">
+        <p class="section-eyebrow">Acceptance Notifications &bull; Active Project Progress</p>
+        <h2 class="page-title">Accepted Proposals &amp; Progress Updates</h2>
+        <p class="page-subtext">When a client accepts your proposal, you are notified here to fill in your project progress for the client.</p>
+      </div>
+      <div id="freelancer-accepted-list">
+        <p class="subtext"><strong>Checking accepted proposals...</strong></p>
+      </div>
+    </section>
   </main>
+
+  <script>
+    // sithmi
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    // sithmi
+    async function submitProgress(event, projectId, proposalId) {
+      event.preventDefault();
+      const form = event.target;
+      const statusEl = document.getElementById(`save-status-${projectId}`);
+      statusEl.innerHTML = '<strong>Submitting progress...</strong>';
+
+      const formData = new FormData(form);
+      formData.set('project_id', projectId);
+      formData.set('proposal_id', proposalId);
+
+      try {
+        const res = await fetch('../backend/save_project_progress.php', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.error) {
+          statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(data.error)}`;
+          return;
+        }
+        statusEl.innerHTML = '<strong>Progress saved!</strong> The client can now view your latest update.';
+        setTimeout(loadFreelancerAcceptedProjects, 600);
+      } catch (err) {
+        statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(err.message)}`;
+      }
+    }
+
+    // sithmi
+    async function loadFreelancerAcceptedProjects() {
+      const container = document.getElementById('freelancer-accepted-list');
+      try {
+        const res = await fetch('../backend/load_project_progress.php');
+        const data = await res.json();
+
+        if (data.error) {
+          container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error: ${escapeHtml(data.error)}</p></div>`;
+          return;
+        }
+
+        const acceptedList = data.accepted_proposals || [];
+        const allProgress = data.all_progress || {};
+
+        if (acceptedList.length === 0) {
+          container.innerHTML = `
+            <div class="card-box mb-20">
+              <h3 class="title card-title-sm">No Accepted Proposals Yet</h3>
+              <p class="subtext proposal-body">Once a client accepts one of your proposals, you will be notified here to fill in your project progress.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = acceptedList.map(item => {
+          const pid = Number(item.project_id);
+          const prid = Number(item.proposal_id);
+          const existing = allProgress[String(pid)] || null;
+          const currentPercent = existing ? Number(existing.progress_percent) : 0;
+          const currentNotes = existing ? existing.progress_notes : '';
+          const currentUrl = existing ? existing.deliverable_url : '';
+
+          return `
+            <div class="card-box mb-20 proposal-card-top">
+              <div class="proposal-header">
+                <div>
+                  <p class="section-eyebrow">Notification: Proposal #${prid} Accepted &bull; Project #${pid}</p>
+                  <h3 class="title card-title-sm">${escapeHtml(item.project_title)}</h3>
+                  <p class="subtext">Freelancer: <strong>${escapeHtml(item.freelancer_name || ('Freelancer #' + item.freelancer_id))}</strong> &bull; Bid: $${Number(item.bid_amount).toFixed(2)} &bull; Delivery: ${escapeHtml(item.delivery_days)} Days</p>
+                </div>
+                <div>
+                  <div class="page-title price-highlight">${existing ? currentPercent + '%' : 'Pending'}</div>
+                  <p class="subtext">${existing ? 'Last updated: ' + escapeHtml(existing.updated_at) : 'Action Required'}</p>
+                </div>
+              </div>
+
+              <form onsubmit="submitProgress(event, ${pid}, ${prid})" class="mt-20">
+                <div class="mb-20">
+                  <label class="subtext"><strong>Completion Percentage (0 - 100%)</strong></label><br>
+                  <input type="number" name="progress_percent" min="0" max="100" value="${currentPercent}" required style="width:100%;padding:10px;margin-top:6px;">
+                </div>
+                <div class="mb-20">
+                  <label class="subtext"><strong>Project Progress Notes &amp; Milestones Completed</strong></label><br>
+                  <textarea name="progress_notes" rows="4" required placeholder="Describe completed work, milestones, and next steps..." style="width:100%;padding:10px;margin-top:6px;">${escapeHtml(currentNotes)}</textarea>
+                </div>
+                <div class="mb-20">
+                  <label class="subtext"><strong>Deliverable / Demo Link (Optional)</strong></label><br>
+                  <input type="text" name="deliverable_url" value="${escapeHtml(currentUrl)}" placeholder="https://github.com/... or Google Drive link" style="width:100%;padding:10px;margin-top:6px;">
+                </div>
+                <button type="submit" class="btn-accept">Submit Project Progress &rarr;</button>
+                <p id="save-status-${pid}" class="subtext mt-20"></p>
+              </form>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading accepted projects: ${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    // sithmi
+    loadFreelancerAcceptedProjects();
+  </script>
 
 </body>
 </html>

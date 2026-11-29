@@ -3,13 +3,13 @@
 <!--
   Page: 15_Project_Progress.html
   Part: Part C (Client side)
-  Purpose: Project milestone tracking and delivery status updates for active contracts.
-  Database tables: PROJECTS
+  Purpose: Shows Project Progress as Pending (in form layout) until the accepted freelancer submits progress,
+           then displays the freelancer's submitted progress details.
 -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zelance - Project Progress &amp; Milestones</title>
+  <title>Zelance - Client Project Progress</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -17,89 +17,150 @@
 </head>
 <body>
 
-  <!-- Top Navigation Bar -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
       <span class="brand-title">Zelance</span>
     </a>
     <nav class="nav-links">
-      <a href="13_Freelancer_Dashboard.html" class="nav-link">Dashboard</a>
-      <a href="14_Freelancer_Browse_Projects.html" class="nav-link">Browse Projects</a>
+      <a href="11_Client_Post_Project.html" class="nav-link">+ Post Project</a>
+      <a href="12_Client_Review_Proposals.html" class="nav-link">My Projects</a>
       <a href="15_Project_Progress.html" class="nav-link active">Project Progress</a>
       <a href="10_Client_Profile.html" class="nav-link">Profile</a>
       <div class="user-pill">
-        <div class="user-avatar-circle">KF</div>
-        <span>Kaveesha Fernando</span>
+        <div class="user-avatar-circle">SJ</div>
+        <span>Dr. Sarah Jenkins</span>
       </div>
       <a href="02_Login_Role.html" class="nav-link">Log Out</a>
     </nav>
   </header>
 
-  <!-- Main Content Stage -->
   <main class="stage-container">
-    <div class="page-header-row">
-      <p class="section-eyebrow">Active Contract &bull; Milestone Delivery</p>
-      <h1 class="page-title">Project Progress: Fine-tune Llama 3 (70B)</h1>
-      <p class="page-subtext">Track development milestones, submit technical deliverables, and confirm review approvals.</p>
+    <div class="mb-20">
+      <a href="12_Client_Review_Proposals.html" class="nav-link">&larr; Back to My Posted Projects</a>
     </div>
 
-    <!-- Connecting database here: This page updates project status and milestone delivery notes in the PROJECTS table for project_id = 1. -->
-
-    <div class="post-layout-grid">
-      <!-- Status Update Form Card -->
-      <div class="form-card">
-        <h2 class="title card-title-sm">Update Delivery Progress</h2>
-
-      <form method="post" action="../backend/update_project_progress.php">
-          <input type="hidden" name="project_id" value="1">
-
-          <div class="form-group">
-            <label class="label">Contract Status</label>
-            <div class="input-box">
-              <select name="project_status">
-                <option value="IN_PROGRESS">In Progress - Milestone 2 of 3</option>
-                <option value="COMPLETED" selected>Completed - Deliverables Accepted</option>
-                <option value="CANCELLED">Cancelled</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label">Delivery Progress Notes</label>
-            <div class="textarea-box">
-              <textarea name="delivery_notes" rows="4">Model quantization complete using 4-bit NF4 with PEFT LoRA adapters. Inference benchmark achieved 245ms average response time on NVIDIA A100. Docker image published to registry.</textarea>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label">Artifact / Repository Link</label>
-            <div class="input-box">
-              <input type="url" name="artifact_url" value="https://github.com/zelance-deliveries/llama3-70b-legal">
-            </div>
-          </div>
-
-          <button type="submit" class="btn-terracotta mt-20 w-full">
-            Submit Milestone &amp; Proceed to Review <span>&rarr;</span>
-          </button>
-        </form>
+    <section class="mb-20">
+      <div id="client-progress-view">
+        <p class="subtext"><strong>Loading project progress...</strong></p>
       </div>
-
-      <!-- Contract Summary Aside -->
-      <aside class="sidebar-wrapper">
-        <div class="info-card">
-          <h3 class="info-card-title">Contract Overview</h3>
-          <p class="info-card-p"><strong>Client:</strong> NeuralCloud Enterprise Inc.</p>
-          <p class="info-card-p"><strong>Specialist:</strong> Kaveesha Fernando</p>
-          <p class="info-card-p"><strong>Funded Amount:</strong> LKR 3,200.00 (Escrow Protected)</p>
-          <div class="guarantee-box">
-            <div class="guarantee-title">Escrow Status: Funded</div>
-            <p class="info-card-p">Funds are held in secure platform escrow and will be released upon milestone sign-off.</p>
-          </div>
-        </div>
-      </aside>
-    </div>
+    </section>
   </main>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    async function loadClientProgress() {
+      const container = document.getElementById('client-progress-view');
+      const params = new URLSearchParams(window.location.search);
+      const requestedId = Number(params.get('project_id') || 0);
+
+      const url = requestedId > 0
+        ? `../backend/load_project_progress.php?project_id=${encodeURIComponent(requestedId)}`
+        : '../backend/load_project_progress.php';
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.error) {
+          container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error: ${escapeHtml(data.error)}</p></div>`;
+          return;
+        }
+
+        const project = data.project;
+        const accepted = data.accepted_proposal;
+        const progress = data.progress;
+
+        if (!project) {
+          container.innerHTML = `
+            <div class="card-box mb-20">
+              <h1 class="title card-title-sm">No Active Project Selected</h1>
+              <p class="subtext proposal-body">Select a project from My Posted Projects to view its progress.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const headerHtml = `
+          <div class="page-header-row">
+            <div class="proposal-header">
+              <div>
+                <p class="section-eyebrow">Project #${Number(project.project_id)} &bull; ${escapeHtml(project.ai_area)} &bull; ${escapeHtml(project.project_status)}</p>
+                <h1 class="page-title">${escapeHtml(project.project_title)}</h1>
+                <p class="page-subtext">${accepted
+                  ? `Assigned Freelancer: <strong>${escapeHtml(accepted.freelancer_name || ('Freelancer #' + accepted.freelancer_id))}</strong> (Proposal #${Number(accepted.proposal_id)})`
+                  : 'Waiting for a proposal to be accepted.'}</p>
+              </div>
+              <div>
+                <div class="page-title price-highlight">${progress ? Number(progress.progress_percent) + '%' : 'Pending'}</div>
+                <p class="subtext">Progress Status</p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Until freelancer fills progress, show the progress form in Pending state
+        if (!progress) {
+          container.innerHTML = `
+            ${headerHtml}
+            <div class="card-box mb-20">
+              <p class="section-eyebrow">Status: Pending Freelancer Submission</p>
+              <h2 class="title card-title-sm">Project Progress: Pending</h2>
+              <p class="subtext proposal-body">${accepted
+                ? 'The freelancer has been notified of proposal acceptance. Once the freelancer fills and submits the project progress form, the updates will appear below.'
+                : 'Accept a freelancer proposal first so the freelancer can begin submitting progress updates.'}</p>
+
+              <form class="mt-20">
+                <div class="mb-20">
+                  <label class="subtext"><strong>Completion Percentage</strong></label><br>
+                  <input type="text" value="Pending (0%)" disabled style="width:100%;padding:10px;margin-top:6px;">
+                </div>
+                <div class="mb-20">
+                  <label class="subtext"><strong>Milestone &amp; Progress Notes</strong></label><br>
+                  <textarea rows="3" disabled style="width:100%;padding:10px;margin-top:6px;">Pending — waiting for freelancer to fill project progress...</textarea>
+                </div>
+                <div>
+                  <label class="subtext"><strong>Deliverable Link</strong></label><br>
+                  <input type="text" value="Pending" disabled style="width:100%;padding:10px;margin-top:6px;">
+                </div>
+              </form>
+            </div>
+          `;
+          return;
+        }
+
+        // Once freelancer submits progress, display the filled progress details
+        container.innerHTML = `
+          ${headerHtml}
+          <div class="card-box mb-20 proposal-card-top">
+            <div class="proposal-header">
+              <div>
+                <p class="section-eyebrow">Submitted by ${escapeHtml(progress.freelancer_name)} &bull; Updated: ${escapeHtml(progress.updated_at)}</p>
+                <h2 class="title card-title-sm">Project Progress: ${Number(progress.progress_percent)}% Complete</h2>
+              </div>
+            </div>
+            <p class="subtext proposal-body">${escapeHtml(progress.progress_notes)}</p>
+            ${progress.deliverable_url
+              ? `<p class="subtext mt-20"><strong>Deliverable:</strong> <a href="${escapeHtml(progress.deliverable_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(progress.deliverable_url)}</a></p>`
+              : ''
+            }
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading progress: ${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    loadClientProgress();
+  </script>
 
 </body>
 </html>

@@ -3,7 +3,8 @@
 <!--
   Page: 12B_Project_Proposals.html
   Part: Part C (Client side)
-  Purpose: Displays the selected project's details without an outer frame and only the proposals submitted for that specific project.
+  Purpose: Displays the selected project's details without an outer frame and only the proposals submitted for that specific project,
+           with a View Progress button once a proposal is accepted.
   Database tables: PROJECTS, PROPOSALS
 -->
 <head>
@@ -83,13 +84,14 @@
         ? `${escapeHtml(pr.delivery_days)} Days Delivery`
         : 'Delivery TBD';
       const msgText = pr.cover_letter ?? pr.message ?? '';
+      const pid = Number(pr.project_id);
 
       return `
         <div class="card-box mb-20 ${topClass}">
           <div class="proposal-header">
             <div>
               <h4 class="title card-title-sm">${escapeHtml(pr.freelancer_name || ('Freelancer #' + pr.freelancer_id))}</h4>
-              <p class="subtext">Proposal #${Number(pr.proposal_id)} &bull; Project #${Number(pr.project_id)} &bull; Status: <strong>${escapeHtml(pr.proposal_status || 'PENDING')}</strong></p>
+              <p class="subtext">Proposal #${Number(pr.proposal_id)} &bull; Project #${pid} &bull; Status: <strong>${escapeHtml(pr.proposal_status || 'PENDING')}</strong></p>
             </div>
             <div>
               <div class="page-title ${priceClass}">${bidText}</div>
@@ -99,10 +101,11 @@
           ${msgText ? `<p class="subtext proposal-body">&ldquo;${escapeHtml(msgText)}&rdquo;</p>` : ''}
           <div class="proposal-actions">
             ${pr.proposal_status === 'ACCEPTED'
-              ? `<span class="subtext"><strong>Accepted</strong></span>`
+              ? `<span class="subtext"><strong>Accepted</strong></span>
+                 <a href="15_Project_Progress.html?project_id=${pid}" class="btn-accept">View Progress &rarr;</a>`
               : `<form method="post" action="../backend/accept_proposal.php">
                    <input type="hidden" name="proposal_id" value="${Number(pr.proposal_id)}">
-                   <input type="hidden" name="project_id" value="${Number(pr.project_id)}">
+                   <input type="hidden" name="project_id" value="${pid}">
                    <input type="hidden" name="bid_amount" value="${escapeHtml(pr.bid_amount ?? 0)}">
                    <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
                  </form>`
