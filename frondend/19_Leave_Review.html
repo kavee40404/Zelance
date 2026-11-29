@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zelance - Leave a Project Review</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/zelance.css">
+</head>
+
+<body class="center-layout" >
+
+    <main class="onboard-box">
+    <div class="stepper">Contract Completion &bull; Evaluation</div>
+    <h1 class="title">Leave a Project Review</h1>
+    <p class="subtext">Share your technical feedback and rating for the completed delivery.</p>
+
+    <form method="post" action="10_Client_Profile.html">
+      <input type="hidden" name="project_id" value="1">
+
+      <div class="form-group">
+        <label class="label">Project Title</label>
+        <div class="input-box">
+          <input type="text" value="Fine-tune Llama 3 (70B) for Commercial Contracts" readonly>
+        </div>
+      </div>
+
+      <div class="form-group mt-12">
+        <label class="label">Specialist Rating (1 to 5 Stars)</label>
+        <div class="input-box">
+          <select name="rating" required>
+            <option value="5" selected>5 Stars - Outstanding Performance</option>
+            <option value="4">4 Stars - Exceeded Expectations</option>
+            <option value="3">3 Stars - Satisfactory Delivery</option>
+            <option value="2">2 Stars - Needs Improvement</option>
+            <option value="1">1 Star - Unsatisfactory</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group mt-12">
+        <label class="label">Written Feedback &amp; Review</label>
+        <div class="textarea-box">
+          <textarea name="review_text" rows="4"
+            required>Exceptional work on the 70B quantization and LoRA fine-tuning pipeline. Benchmark latency of 245ms exceeded our target specifications, and documentation was comprehensive.</textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-next mt-20">
+        Submit Review &amp; Close Contract <span>&rarr;</span>
+      </button>
+    </form>
+  </main>
+
+</body>
+</html>
