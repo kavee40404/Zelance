@@ -142,31 +142,6 @@ Go
 
 -- SELECT dbo.fn_calculate_platform_fee(100000.00) AS PlatformFee;
 
--- Shows each client's total spent, open project count, and total proposals received
-GO
-
-CREATE VIEW vw_client_expenditure_summary AS
-SELECT 
-    c.client_id,
-    c.company_name,
-    c.total_spent,
-    COUNT(DISTINCT CASE WHEN p.project_status = 'OPEN' THEN p.project_id END) AS open_projects,
-    COUNT(DISTINCT pr.proposal_id) AS total_proposals
-FROM CLIENTS c
-LEFT JOIN PROJECTS p ON c.client_id = p.client_id
-LEFT JOIN PROPOSALS pr ON p.project_id = pr.project_id
-GROUP BY c.client_id, c.company_name, c.total_spent;
-GO
-
-
-
-
-
-
-
-
-
-
 -- =============================================
 -- PART B: FREELANCER TABLES
 -- =============================================
@@ -566,3 +541,24 @@ BEGIN
     END CATCH
 END;
 GO
+
+
+-- View has to start from here since SQL reads top-to-bottom and Part C's tables must exist first - Kaveesha.
+-- Shows each client's total spent, open project count, and total proposals received
+GO
+
+CREATE VIEW vw_client_expenditure_summary AS
+SELECT 
+    c.client_id,
+    c.company_name,
+    c.total_spent,
+    COUNT(DISTINCT CASE WHEN p.project_status = 'OPEN' THEN p.project_id END) AS open_projects,
+    COUNT(DISTINCT pr.proposal_id) AS total_proposals
+FROM CLIENTS c
+LEFT JOIN PROJECTS p ON c.client_id = p.client_id
+LEFT JOIN PROPOSALS pr ON p.project_id = pr.project_id
+GROUP BY c.client_id, c.company_name, c.total_spent;
+GO
+
+
+-- SELECT * FROM vw_client_expenditure_summary;
