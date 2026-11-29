@@ -24,7 +24,7 @@ if ($user && password_verify($password, $user['password_hash'])) {
 
     // 5. Send them to the right page based on role
     if ($role == 'CLIENT') {
-        header("Location: ../frondend/10_Client_Profile.html");
+        header("Location: ../frondend/10_Client_Profile.php");
     } elseif ($role == 'ADMIN') {
         header("Location: ../frondend/18_Admin_Dashboard.html");
     } else {
