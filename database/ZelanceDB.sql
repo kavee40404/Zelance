@@ -2,6 +2,7 @@
 
 
 CREATE DATABASE ZelanceDB;
+Go
 USE ZelanceDB;
 
 
@@ -130,15 +131,16 @@ VALUES
 USE ZelanceDB;
 
 --Creating 5% paltform Fee
-
+Go
 CREATE FUNCTION fn_calculate_platform_fee (@amount DECIMAL(10,2))
 RETURNS DECIMAL(10,2)
 AS
 BEGIN
     RETURN @amount * 0.05;
 END;
+Go
 
-SELECT dbo.fn_calculate_platform_fee(100000.00) AS PlatformFee;
+-- SELECT dbo.fn_calculate_platform_fee(100000.00) AS PlatformFee;
 
 
 
