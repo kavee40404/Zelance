@@ -51,16 +51,16 @@
       <div class="form-card">
         <h2 class="title card-title-sm">Update Delivery Progress</h2>
 
-        <form method="post" action="19_Leave_Review.html">
+      <form method="post" action="../backend/update_project_progress.php">
           <input type="hidden" name="project_id" value="1">
 
           <div class="form-group">
             <label class="label">Contract Status</label>
             <div class="input-box">
-              <select name="status">
+              <select name="project_status">
                 <option value="IN_PROGRESS">In Progress - Milestone 2 of 3</option>
-                <option value="UNDER_REVIEW">Submitted - Under Client Review</option>
                 <option value="COMPLETED" selected>Completed - Deliverables Accepted</option>
+                <option value="CANCELLED">Cancelled</option>
               </select>
             </div>
           </div>
