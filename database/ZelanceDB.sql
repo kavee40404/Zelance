@@ -1,4 +1,3 @@
-
 -- Kaveesha's Part- Part A
 
 
@@ -46,20 +45,32 @@ CREATE TABLE AI_SERVICES (
 
 INSERT INTO USERS (full_name, email, password_hash, role, status)
 VALUES
-('Kaveesha Fernando',       'kaveeshafernando@gmail.com',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Madusha Sewmina',        'madushasewmina@gmail.com',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('chamod Perera',  'chamodperera@gmail.com',   'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Sithmi Manthirathna',    'sithmimanthirathna@outlook.com',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Tharindu Rajapaksa', 'tharindu@kandyhealthai.lk',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Malini Gunasekara',  'malini@gallelogistics.lk',   'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('SanjeewaBandara',    'sanjeewa@ceylonretail.lk',   'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Kavindi Senanayake', 'kavindi@islandagritech.lk',  'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Pradeep Fernando',   'pradeep@lankainsure.lk',     'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Ruwan Dissanayake',  'ruwan@colomboporttech.lk',   'hash_demo_123', 'CLIENT', 'ACTIVE'),
-('Ishara Fernando',    'ishara@zelance.hotmail.com', 'hash_demo_123', 'FREELANCER', 'ACTIVE'),
-('Kasun Wijesinghe',   'kasun@zelance.dev',          'hash_demo_123', 'FREELANCER', 'ACTIVE'),
-('Dilani Jayasuriya',  'dilani@zelance.dev',         'hash_demo_123', 'FREELANCER', 'ACTIVE'),
-('System Admin',       'admin@zelance.dev',          'hash_demo_123', 'ADMIN', 'ACTIVE');
+-- 10 Clients (user_id 1 to 10)
+('Kaveesha Fernando',   'kaveeshafernando@gmail.com',     'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Madusha Sewmina',     'madushasewmina@gmail.com',       'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('chamod Perera',       'chamodperera@gmail.com',         'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Sithmi Manthirathna', 'sithmimanthirathna@outlook.com', 'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Tharindu Rajapaksa',  'tharindu@kandyhealthai.lk',      'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Malini Gunasekara',   'malini@gallelogistics.lk',       'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Sanjeewa Bandara',    'sanjeewa@ceylonretail.lk',       'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Kavindi Senanayake',  'kavindi@islandagritech.lk',      'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Pradeep Fernando',    'pradeep@lankainsure.lk',         'hash_demo_123', 'CLIENT',     'ACTIVE'),
+('Ruwan Dissanayake',   'ruwan@colomboporttech.lk',       'hash_demo_123', 'CLIENT',     'ACTIVE'),
+
+-- 10 Freelancers (user_id 11 to 20)
+('Ishara Fernando',     'ishara@zelance.hotmail.com',     'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Kasun Wijesinghe',    'kasun@zelance.dev',              'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Dilani Jayasuriya',   'dilani@zelance.dev',             'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Nuwan Perera',        'nuwan@zelance.dev',              'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Thilini Silva',       'thilini@zelance.dev',            'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Supun Ratnayake',     'supun@zelance.dev',              'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Ashani De Silva',     'ashani@zelance.dev',             'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Chathura Jayaweera',  'chathura@zelance.dev',           'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Nadeesha Kumari',     'nadeesha@zelance.dev',           'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+('Dinuka Samarasinghe', 'dinuka@zelance.dev',             'hash_demo_123', 'FREELANCER', 'ACTIVE'),
+
+-- 1 Admin (user_id 21)
+('System Admin',        'admin@zelance.dev',              'hash_demo_123', 'ADMIN',      'ACTIVE');
 
 
 
@@ -620,22 +631,3 @@ BEGIN
     END CATCH
 END;
 GO
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
