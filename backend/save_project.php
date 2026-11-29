@@ -47,5 +47,3 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-header("Location: ../frondend/11_Client_Post_Project.html");
-exit;
