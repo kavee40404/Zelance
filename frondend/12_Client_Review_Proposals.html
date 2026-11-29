@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
-<!--
-  Page: 12_Client_Review_Proposals.html
-  Part: Part C (Client side)
-  Purpose: Interface for clients to review received proposals and accept bids for funding.
-  Database tables: PROPOSALS, PROJECTS
--->
+
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,46 +33,138 @@
 
   <!-- Main Content Stage -->
   <main class="stage-container">
-    <div class="page-header-row">
-      <p class="section-eyebrow">Incoming Bids &bull; Candidate Proposals</p>
-      <h1 class="page-title">Fine-tune Llama 3 (70B) for Commercial Contracts</h1>
-      <p class="page-subtext">Original Budget: $3,500.00 &bull; 3 Proposals Submitted by AI Specialists</p>
-    </div>
-
-    <!-- Connecting database here: This page queries PROPOSALS joined with FREELANCERS where project_id = 1. Accepting a proposal updates status to ACCEPTED. -->
-<!-- Card 1 (Matches proposal_id = 1 in ZelanceDB.sql) -->
-<div class="proposal-actions">
-  <form method="post" action="../backend/accept_proposal.php">
-    <input type="hidden" name="proposal_id" value="1">
-    <input type="hidden" name="bid_amount" value="3200">
-    <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
-  </form>
-</div>
-
-<!-- Card 2 (Matches proposal_id = 2 in ZelanceDB.sql) -->
-<div class="proposal-actions">
-  <form method="post" action="../backend/accept_proposal.php">
-    <input type="hidden" name="proposal_id" value="2">
-    <input type="hidden" name="bid_amount" value="3400">
-    <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
-  </form>
-</div>
-
-      <p class="subtext proposal-body">
-        "Full Kubeflow MLOps fine-tuning pipeline with automated evaluation tests on custom legal taxonomy."
-      </p>
-
-      <div class="proposal-actions">
-        <!-- Connecting database here: Accepting this proposal updates PROPOSALS.proposal_status to 'ACCEPTED'. This automatically fires trigger trg_proposal_accepted_update_project to set PROJECTS.project_status = 'IN_PROGRESS' and create a new contract in ASSIGNMENTS. -->
-        <form method="post" action="../backend/accept_proposal.php">
-  <input type="hidden" name="proposal_id" value="1">
-  <input type="hidden" name="bid_amount" value="3200">
-  <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
-</form>
-
+    <section class="mb-20">
+      <div class="page-header-row">
+        <p class="section-eyebrow">Client Workspace &bull; Posted Advertisements</p>
+        <h1 class="page-title">My Posted Projects</h1>
+        <p class="page-subtext">Select a posted project to view its status and incoming proposals.</p>
       </div>
-    </div>
+      <div id="posted-projects-list"></div>
+    </section>
+
+    <section>
+      <div class="page-header-row">
+        <p class="section-eyebrow">Incoming Bids &bull; Candidate Proposals</p>
+        <h2 id="selected-project-title" class="page-title">Project Proposals</h2>
+        <p id="selected-project-meta" class="page-subtext"></p>
+      </div>
+      <div id="proposals-list"></div>
+    </section>
   </main>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, function (ch) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+      });
+    }
+
+    function renderWaitingCard() {
+      return `
+        <div class="card-box mb-20">
+          <h3 class="title card-title-sm">We&apos;ll wait for freelancers to send their proposals</h3>
+          <p class="subtext proposal-body">Your project advertisement is live. As soon as freelancers submit their bids, their proposals will appear here for you to review.</p>
+        </div>
+      `;
+    }
+
+    async function loadData(projectId) {
+      const url = projectId
+        ? `../backend/load_client_proposals.php?project_id=${encodeURIComponent(projectId)}`
+        : '../backend/load_client_proposals.php';
+
+      const projectsBox = document.getElementById('posted-projects-list');
+      const proposalsBox = document.getElementById('proposals-list');
+
+      try {
+        const res = await fetch(url);
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          proposalsBox.innerHTML = renderWaitingCard();
+          return;
+        }
+
+        if (data.error) {
+          proposalsBox.innerHTML = renderWaitingCard();
+          return;
+        }
+
+        if (!data.projects || data.projects.length === 0) {
+          projectsBox.innerHTML = `
+            <div class="card-box mb-20">
+              <h3 class="title card-title-sm">No Projects Posted Yet</h3>
+              <p class="subtext proposal-body">Post your first AI project advertisement to start receiving bids from specialists.</p>
+            </div>
+          `;
+        } else {
+          projectsBox.innerHTML = data.projects.map(p => {
+            const activeClass = Number(p.project_id) === Number(data.selected_project_id) ? 'proposal-card-top' : '';
+            return `
+              <div class="card-box mb-20 ${activeClass}">
+                <div class="proposal-header">
+                  <div>
+                    <h3 class="title card-title-sm">#${escapeHtml(p.project_id)} &mdash; ${escapeHtml(p.project_title)}</h3>
+                    <p class="subtext">Area: ${escapeHtml(p.ai_area)} &bull; Status: <strong>${escapeHtml(p.project_status)}</strong> &bull; Deadline: ${escapeHtml(p.deadline_date)} &bull; Proposals: ${escapeHtml(p.proposal_count)}</p>
+                  </div>
+                  <div>
+                    <div class="page-title price-regular">$${Number(p.budget).toFixed(2)}</div>
+                    <button type="button" class="btn-accept" onclick="loadData(${Number(p.project_id)})">View Proposals (${Number(p.proposal_count)}) &rarr;</button>
+                  </div>
+                </div>
+                <p class="subtext proposal-body">${escapeHtml(p.description)}</p>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const selectedProject = (data.projects || []).find(p => Number(p.project_id) === Number(data.selected_project_id));
+        document.getElementById('selected-project-title').textContent = selectedProject
+          ? selectedProject.project_title
+          : `Project #${data.selected_project_id}`;
+        document.getElementById('selected-project-meta').textContent = selectedProject
+          ? `Budget: $${Number(selectedProject.budget).toFixed(2)} • Status: ${selectedProject.project_status} • ${data.proposals.length} Proposal(s)`
+          : '';
+
+        if (!data.proposals || data.proposals.length === 0) {
+          proposalsBox.innerHTML = renderWaitingCard();
+          return;
+        }
+
+        proposalsBox.innerHTML = data.proposals.map((pr, idx) => `
+          <div class="card-box mb-20 ${idx === 0 ? 'proposal-card-top' : ''}">
+            <div class="proposal-header">
+              <div>
+                <h3 class="title card-title-sm">${escapeHtml(pr.freelancer_name || ('Freelancer #' + pr.freelancer_id))}</h3>
+                <p class="subtext">Status: <strong>${escapeHtml(pr.proposal_status)}</strong></p>
+              </div>
+              <div>
+                <div class="page-title ${idx === 0 ? 'price-highlight' : 'price-regular'}">$${Number(pr.bid_amount).toFixed(2)}</div>
+                <p class="subtext">${escapeHtml(pr.delivery_days)} Days Delivery</p>
+              </div>
+            </div>
+            <p class="subtext proposal-body">&ldquo;${escapeHtml(pr.cover_letter)}&rdquo;</p>
+            <div class="proposal-actions">
+              ${pr.proposal_status === 'ACCEPTED'
+                ? `<span class="subtext"><strong>Accepted</strong></span>`
+                : `<form method="post" action="../backend/accept_proposal.php">
+                     <input type="hidden" name="proposal_id" value="${Number(pr.proposal_id)}">
+                     <input type="hidden" name="bid_amount" value="${escapeHtml(pr.bid_amount)}">
+                     <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
+                   </form>`
+              }
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        proposalsBox.innerHTML = renderWaitingCard();
+      }
+    }
+
+    loadData();
+  </script>
 
 </body>
 </html>
