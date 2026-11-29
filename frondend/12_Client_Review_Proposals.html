@@ -44,26 +44,23 @@
     </div>
 
     <!-- Connecting database here: This page queries PROPOSALS joined with FREELANCERS where project_id = 1. Accepting a proposal updates status to ACCEPTED. -->
+<!-- Card 1 (Matches proposal_id = 1 in ZelanceDB.sql) -->
+<div class="proposal-actions">
+  <form method="post" action="../backend/accept_proposal.php">
+    <input type="hidden" name="proposal_id" value="1">
+    <input type="hidden" name="bid_amount" value="3200">
+    <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
+  </form>
+</div>
 
-
-  <!-- Card 1 (Matches proposal_id = 1 in ZelanceDB.sql) -->
-      <div class="proposal-actions">
-        <form method="post" action="../backend/accept_proposal.php">
-          <input type="hidden" name="proposal_id" value="1">
-          <input type="hidden" name="bid_amount" value="3200">
-          <button type="submit" class="btn-accept">Accept Proposal & Fund Escrow →</button>
-        </form>
-      </div>
-
-
- <!-- Card 2 (Matches proposal_id = 2 in ZelanceDB.sql) -->
-      <div class="proposal-actions">
-        <form method="post" action="../backend/accept_proposal.php">
-          <input type="hidden" name="proposal_id" value="2">
-          <input type="hidden" name="bid_amount" value="3400">
-          <button type="submit" class="btn-accept">Accept Proposal & Fund Escrow →</button>
-        </form>
-      </div>
+<!-- Card 2 (Matches proposal_id = 2 in ZelanceDB.sql) -->
+<div class="proposal-actions">
+  <form method="post" action="../backend/accept_proposal.php">
+    <input type="hidden" name="proposal_id" value="2">
+    <input type="hidden" name="bid_amount" value="3400">
+    <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
+  </form>
+</div>
 
       <p class="subtext proposal-body">
         "Full Kubeflow MLOps fine-tuning pipeline with automated evaluation tests on custom legal taxonomy."

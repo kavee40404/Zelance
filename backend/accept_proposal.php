@@ -1,11 +1,3 @@
-<<?php
-
-
-<?php
-/**
- * Zelance Platform - Accept Proposal Handler
- * Part: Part C (Client Projects)
- */
 <?php
 session_start();
 require_once __DIR__ . '/db_connect.php';
