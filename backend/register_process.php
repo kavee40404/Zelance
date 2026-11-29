@@ -1,0 +1,42 @@
+<?php
+session_start();
+require_once 'db_connect.php';
+
+//getting values from html file
+$full_name = $_POST['full_name'];
+$email     = $_POST['email'];
+$password  = $_POST['password_hash'];
+$role      = $_POST['role'];
+
+// 2. Scramble (hash) the password before saving
+$hashed_password = password_hash($password, PASSWORD_DEFAULT);
+
+// 3. Save into USERS table
+$sql = "INSERT INTO USERS (full_name, email, password_hash, role, status) VALUES (?, ?, ?, ?, 'ACTIVE')";
+$stmt = $conn->prepare($sql);
+$stmt->execute([$full_name, $email, $hashed_password, $role]);
+
+// 4. Get the new user_id
+$stmt2 = $conn->prepare("SELECT user_id FROM USERS WHERE email = ?");
+$stmt2->execute([$email]);
+$user = $stmt2->fetch();
+$user_id = $user['user_id'];
+
+// 5. If this is a CLIENT, also save into CLIENTS table
+if ($role == 'CLIENT') {
+    $company_name = $_POST['company_name'];
+    $industry     = $_POST['industry'];
+
+    $sql3 = "INSERT INTO CLIENTS (client_id, company_name, industry, company_address) VALUES (?, ?, ?, 'Colombo, Sri Lanka')";
+    $stmt3 = $conn->prepare($sql3);
+    $stmt3->execute([$user_id, $company_name, $industry]);
+}
+
+// 6. Remember user in session and go to Email Verification page
+$_SESSION['user_id'] = $user_id;
+$_SESSION['email']   = $email;
+$_SESSION['role']    = $role;
+
+header("Location: ../frondend/05_Email_Verification.html");
+exit;
+?>
