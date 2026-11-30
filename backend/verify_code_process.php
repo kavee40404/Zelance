@@ -13,10 +13,14 @@ $code = $_POST['verification_code_1']
 $user_id = $_SESSION['user_id'];
 $role    = $_SESSION['role'];
 
-// 2. Check the code (824910 is our demo verification code)
-if ($code == '824910') {
+// 2. Check the 6-digit code sent to email
+if (isset($_SESSION['verify_code']) && $code == $_SESSION['verify_code']) {
 
-    // 3. If Client, mark them VERIFIED in the CLIENTS table
+    // 3. Activate account in USERS table so login works
+    $activate = $conn->prepare("UPDATE USERS SET status = 'ACTIVE' WHERE user_id = ?");
+    $activate->execute([$user_id]);
+
+    // 4. If Client, mark them VERIFIED in CLIENTS table
     if ($role == 'CLIENT') {
         $stmt = $conn->prepare("UPDATE CLIENTS SET verified_status = 'VERIFIED' WHERE client_id = ?");
         $stmt->execute([$user_id]);
@@ -29,6 +33,5 @@ if ($code == '824910') {
     }
 
 } else {
-    die("Wrong code! Enter 824910. <a href='javascript:history.back()'>Go back</a>");
+    die("Wrong verification code! <a href='javascript:history.back()'>Go back</a>");
 }
-?>
