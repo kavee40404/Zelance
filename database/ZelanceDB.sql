@@ -562,7 +562,7 @@ GO
 -- SELECT * FROM vw_client_expenditure_summary;
 
 
-//assigment 
+ 
 IF OBJECT_ID('dbo.ASSIGNMENTS', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.ASSIGNMENTS (
@@ -581,7 +581,7 @@ BEGIN
 END
 GO
 
-//trigger
+
 CREATE TRIGGER dbo.trg_proposal_accepted_update_project
 ON dbo.PROPOSALS
 AFTER UPDATE
