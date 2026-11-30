@@ -670,6 +670,21 @@ CREATE TABLE dbo.REVIEWS
 );
 GO
 
+INSERT INTO dbo.ASSIGNMENTS
+(project_id, freelancer_id, agreed_amount, start_date, end_date, contract_status)
+VALUES
+(1,  11, 3200.00, '2026-11-10', '2026-11-24', 'COMPLETED'),
+(2,  12, 1700.00, '2026-11-11', '2026-11-25', 'COMPLETED'),
+(3,  13, 900.00,  '2026-11-12', NULL,         'ACTIVE'),
+(4,  14, 1050.00, '2026-11-13', '2026-11-26', 'COMPLETED'),
+(5,  15, 1200.00, '2026-11-14', NULL,         'ACTIVE'),
+(6,  16, 2300.00, '2026-11-15', '2026-11-27', 'COMPLETED'),
+(7,  18, 2800.00, '2026-11-16', '2026-11-28', 'COMPLETED'),
+(8,  16, 1450.00, '2026-11-17', NULL,         'ACTIVE'),
+(9,  20, 1050.00, '2026-11-18', '2026-11-29', 'COMPLETED'),
+(10, 17, 950.00,  '2026-11-19', NULL,         'ACTIVE');
+GO
+
 INSERT INTO dbo.PAYMENTS
 (assignment_id, amount, platform_fee, payment_method, payment_status)
 VALUES
@@ -699,4 +714,89 @@ VALUES
 (9, 9, 20, 5, 'Highly recommended'),
 (10, 10, 17, 4, 'Satisfied with work');
 GO
+
+-- =============================================
+-- PART D: TRIGGER, PROCEDURE & VIEW (Chamod)
+-- =============================================
+
+CREATE TRIGGER dbo.trg_payment_update_balance
+ON dbo.PAYMENTS
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF UPDATE(payment_status)
+    BEGIN
+        -- Add paid amount to freelancer total_earned when status becomes COMPLETED
+        UPDATE f
+        SET f.total_earned = f.total_earned + t.paid_amount
+        FROM dbo.FREELANCERS f
+        INNER JOIN (
+            SELECT a.freelancer_id, SUM(i.amount) AS paid_amount
+            FROM inserted i
+            INNER JOIN deleted d ON i.payment_id = d.payment_id
+            INNER JOIN dbo.ASSIGNMENTS a ON i.assignment_id = a.assignment_id
+            WHERE i.payment_status = 'COMPLETED'
+              AND ISNULL(d.payment_status, '') <> 'COMPLETED'
+            GROUP BY a.freelancer_id
+        ) t ON f.freelancer_id = t.freelancer_id;
+
+        -- Add (amount + platform_fee) to client total_spent when status becomes COMPLETED
+        UPDATE c
+        SET c.total_spent = c.total_spent + t.total_charge
+        FROM dbo.CLIENTS c
+        INNER JOIN (
+            SELECT p.client_id, SUM(i.amount + i.platform_fee) AS total_charge
+            FROM inserted i
+            INNER JOIN deleted d ON i.payment_id = d.payment_id
+            INNER JOIN dbo.ASSIGNMENTS a ON i.assignment_id = a.assignment_id
+            INNER JOIN dbo.PROJECTS p ON a.project_id = p.project_id
+            WHERE i.payment_status = 'COMPLETED'
+              AND ISNULL(d.payment_status, '') <> 'COMPLETED'
+            GROUP BY p.client_id
+        ) t ON c.client_id = t.client_id;
+    END
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_generate_revenue_report
+    @start_date DATE,
+    @end_date   DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        p.ai_area,
+        COUNT(pay.payment_id) AS total_payments,
+        SUM(pay.amount) AS total_volume,
+        SUM(pay.platform_fee) AS platform_fee_income,
+        SUM(pay.amount + pay.platform_fee) AS total_collected
+    FROM dbo.PAYMENTS pay
+    INNER JOIN dbo.ASSIGNMENTS a ON pay.assignment_id = a.assignment_id
+    INNER JOIN dbo.PROJECTS p ON a.project_id = p.project_id
+    WHERE pay.payment_status = 'COMPLETED'
+      AND CAST(pay.payment_date AS DATE) BETWEEN @start_date AND @end_date
+    GROUP BY p.ai_area
+    ORDER BY platform_fee_income DESC;
+END;
+GO
+
+CREATE VIEW dbo.vw_freelancer_project_summary AS
+SELECT
+    f.freelancer_id,
+    u.full_name AS freelancer_name,
+    f.headline,
+    COUNT(DISTINCT CASE WHEN a.contract_status = 'ACTIVE' THEN a.assignment_id END) AS active_projects,
+    COUNT(DISTINCT CASE WHEN a.contract_status = 'COMPLETED' THEN a.assignment_id END) AS completed_projects,
+    CAST(AVG(CAST(r.rating AS DECIMAL(4,2))) AS DECIMAL(4,2)) AS avg_rating,
+    f.total_earned
+FROM dbo.FREELANCERS f
+INNER JOIN dbo.USERS u ON f.freelancer_id = u.user_id
+LEFT JOIN dbo.ASSIGNMENTS a ON f.freelancer_id = a.freelancer_id
+LEFT JOIN dbo.REVIEWS r ON f.freelancer_id = r.reviewee_id
+GROUP BY f.freelancer_id, u.full_name, f.headline, f.total_earned;
+GO
+
 
