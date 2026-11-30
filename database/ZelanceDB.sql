@@ -562,3 +562,69 @@ GO
 
 
 -- SELECT * FROM vw_client_expenditure_summary;
+
+
+//assigment 
+IF OBJECT_ID('dbo.ASSIGNMENTS', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ASSIGNMENTS (
+        assignment_id INT IDENTITY(1,1) PRIMARY KEY,
+        project_id INT NOT NULL UNIQUE
+            CONSTRAINT FK_ASSIGNMENTS_PROJECTS FOREIGN KEY REFERENCES dbo.PROJECTS(project_id),
+        freelancer_id INT NOT NULL
+            CONSTRAINT FK_ASSIGNMENTS_FREELANCERS FOREIGN KEY REFERENCES dbo.FREELANCERS(freelancer_id),
+        agreed_amount DECIMAL(10,2) NOT NULL
+            CONSTRAINT CK_ASSIGNMENTS_AMOUNT CHECK (agreed_amount >= 10.00),
+        start_date DATE NOT NULL,
+        end_date DATE NULL,
+        contract_status NVARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+            CONSTRAINT CK_ASSIGNMENTS_STATUS CHECK (contract_status IN ('ACTIVE', 'COMPLETED', 'DISPUTED'))
+    );
+END
+GO
+
+-- 2. Part C Trigger: Fires when a proposal status updates to 'ACCEPTED'
+CREATE TRIGGER dbo.trg_proposal_accepted_update_project
+ON dbo.PROPOSALS
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    -- Only run if proposal_status was updated and at least one row became 'ACCEPTED'
+    IF UPDATE(proposal_status) AND EXISTS (SELECT 1 FROM inserted WHERE proposal_status = 'ACCEPTED')
+    BEGIN
+        -- Update parent project status to IN_PROGRESS
+        UPDATE p
+        SET p.project_status = 'IN_PROGRESS'
+        FROM dbo.PROJECTS p
+        INNER JOIN inserted i ON p.project_id = i.project_id
+        WHERE i.proposal_status = 'ACCEPTED';
+
+        -- Reject other competing pending proposals on the same project
+        UPDATE pr
+        SET pr.proposal_status = 'REJECTED'
+        FROM dbo.PROPOSALS pr
+        INNER JOIN inserted i ON pr.project_id = i.project_id
+        WHERE i.proposal_status = 'ACCEPTED'
+          AND pr.proposal_id <> i.proposal_id
+          AND pr.proposal_status = 'PENDING';
+
+        -- Insert active contract into ASSIGNMENTS if one does not already exist
+        INSERT INTO dbo.ASSIGNMENTS (project_id, freelancer_id, agreed_amount, start_date, contract_status)
+        SELECT
+            i.project_id,
+            i.freelancer_id,
+            i.bid_amount,
+            CAST(GETDATE() AS DATE),
+            'ACTIVE'
+        FROM inserted i
+        WHERE i.proposal_status = 'ACCEPTED'
+          AND NOT EXISTS (
+              SELECT 1 FROM dbo.ASSIGNMENTS a WHERE a.project_id = i.project_id
+          );
+    END
+END;
+GO
+
+
