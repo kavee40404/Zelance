@@ -624,5 +624,79 @@ BEGIN
     END
 END;
 GO
-use db
+
+USE ZelanceDB;
+GO
+
+CREATE TABLE dbo.PAYMENTS
+(
+    payment_id INT IDENTITY(1,1) PRIMARY KEY,
+    assignment_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    platform_fee DECIMAL(10,2) NOT NULL,
+    payment_method NVARCHAR(30) NOT NULL,
+    payment_status NVARCHAR(20) DEFAULT 'PENDING',
+    payment_date DATETIME2 DEFAULT SYSDATETIME(),
+
+    FOREIGN KEY (assignment_id)
+        REFERENCES dbo.ASSIGNMENTS(assignment_id),
+
+    CHECK (amount >= 0),
+    CHECK (platform_fee >= 0)
+);
+GO
+
+CREATE TABLE dbo.REVIEWS
+(
+    review_id INT IDENTITY(1,1) PRIMARY KEY,
+    assignment_id INT NOT NULL,
+    reviewer_id INT NOT NULL,
+    reviewee_id INT NOT NULL,
+    rating INT NOT NULL,
+    comment NVARCHAR(500),
+
+    review_date DATETIME2 DEFAULT SYSDATETIME(),
+
+    FOREIGN KEY (assignment_id)
+        REFERENCES dbo.ASSIGNMENTS(assignment_id),
+
+    FOREIGN KEY (reviewer_id)
+        REFERENCES dbo.USERS(user_id),
+
+    FOREIGN KEY (reviewee_id)
+        REFERENCES dbo.USERS(user_id),
+
+    CHECK (rating BETWEEN 1 AND 5)
+);
+GO
+
+INSERT INTO dbo.PAYMENTS
+(assignment_id, amount, platform_fee, payment_method, payment_status)
+VALUES
+(1, 3200, 160, 'CARD', 'COMPLETED'),
+(2, 1700, 85, 'BANK', 'COMPLETED'),
+(3, 900, 45, 'CARD', 'PENDING'),
+(4, 1050, 52.50, 'BANK', 'COMPLETED'),
+(5, 1200, 60, 'CARD', 'PENDING'),
+(6, 2300, 115, 'BANK', 'COMPLETED'),
+(7, 2800, 140, 'CARD', 'COMPLETED'),
+(8, 1450, 72.50, 'BANK', 'PENDING'),
+(9, 1050, 52.50, 'CARD', 'COMPLETED'),
+(10, 950, 47.50, 'BANK', 'PENDING');
+GO
+
+INSERT INTO dbo.REVIEWS
+(assignment_id, reviewer_id, reviewee_id, rating, comment)
+VALUES
+(1, 1, 11, 5, 'Excellent work'),
+(2, 2, 12, 4, 'Good service'),
+(3, 3, 13, 5, 'Great experience'),
+(4, 4, 14, 4, 'Good quality'),
+(5, 5, 15, 5, 'Very professional'),
+(6, 6, 16, 4, 'Completed well'),
+(7, 7, 18, 5, 'Excellent results'),
+(8, 8, 16, 4, 'Good work'),
+(9, 9, 20, 5, 'Highly recommended'),
+(10, 10, 17, 4, 'Satisfied with work');
+GO
 
