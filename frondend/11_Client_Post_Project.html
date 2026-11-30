@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!--
-  Page: 11_Client_Post_Project.html
-  Part: Part C (Client side)
-  Purpose: Form for clients to create and post new AI project advertisements.
-  Database tables: PROJECTS
--->
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,35 +10,44 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
 </head>
+
 <body>
 
+  <!-- 1. Top navigation bar with links and active client profile badge -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
       <span class="brand-title">Zelance</span>
     </a>
+
     <nav class="nav-links">
       <a href="11_Client_Post_Project.html" class="nav-link active">Post Project</a>
       <a href="12_Client_Review_Proposals.html" class="nav-link">Review Proposals</a>
-      <a href="10_Client_Profile.html" class="nav-link">Profile</a>
+      <a href="10_Client_Profile.php" class="nav-link">Profile</a>
+
       <div class="user-pill">
-        <div class="user-avatar-circle">SJ</div>
-        <span>Dr. Sarah Jenkins</span>
+        <div class="user-avatar-circle" id="client-corner-avatar">CL</div>
+        <span id="client-corner-name">Client Workspace</span>
       </div>
+
       <a href="02_Login_Role.html" class="nav-link">Log Out</a>
     </nav>
   </header>
 
+  <!-- 2. Main page content and project posting form -->
   <main class="stage-container">
     <div class="page-header-row">
-      <p class="section-eyebrow">Client Workspace &bull; Advertisement Flow</p>
+      <p class="section-eyebrow">Client Workspace • Advertisement Flow</p>
       <h1 class="page-title">Post an AI Project Advertisement</h1>
       <p class="page-subtext">Publish technical scope and requirements to solicit competitive proposals from verified AI specialists.</p>
     </div>
 
     <div class="post-layout-grid">
       <div class="form-card">
+
+        <!-- 3. Form submits project details to save_project.php -->
         <form method="post" action="../backend/save_project.php">
+
           <div class="form-group">
             <label class="label">Project Advertisement Title</label>
             <div class="input-box">
@@ -56,25 +60,26 @@
               <label class="label">AI Domain Category</label>
               <div class="input-box">
                 <select name="ai_area" required>
-                  <option value="GENAI">Generative AI &amp; LLMs</option>
-                  <option value="VISION">Computer Vision &amp; Detection</option>
+                  <option value="GENAI">Generative AI & LLMs</option>
+                  <option value="VISION">Computer Vision & Detection</option>
                   <option value="NLP">Natural Language Processing</option>
-                  <option value="ML">Predictive Modeling &amp; ML</option>
+                  <option value="ML">Predictive Modeling & ML</option>
                   <option value="DEEP_LEARNING">Deep Learning</option>
                   <option value="DATA_ANALYTICS">Data Analytics</option>
                 </select>
               </div>
             </div>
+
             <div class="form-group">
-              <label class="label">Estimated Budget (USD)</label>
+              <label class="label">Estimated Budget (LKR)</label>
               <div class="input-box">
-                <input type="number" name="budget" min="50" max="100000" step="10" required>
+                <input type="number" name="budget" min="50" max="10000000" step="100" required>
               </div>
             </div>
           </div>
 
           <div class="form-group mt-12">
-            <label class="label">Technical Scope of Work &amp; Requirements</label>
+            <label class="label">Technical Scope of Work & Requirements</label>
             <div class="textarea-box">
               <textarea name="description" rows="4" required></textarea>
             </div>
@@ -87,6 +92,7 @@
                 <input type="date" name="deadline_date" required>
               </div>
             </div>
+
             <div class="form-group">
               <label class="label">Primary Required AI Skill</label>
               <div class="input-box">
@@ -100,22 +106,25 @@
                   <option value="6">spaCy (NLP)</option>
                   <option value="7">YOLOv8 (Vision)</option>
                   <option value="8">OpenCV (Vision)</option>
-                  <option value="10">Pandas &amp; NumPy (Data Analytics)</option>
+                  <option value="10">Pandas & NumPy (Data Analytics)</option>
                 </select>
               </div>
             </div>
           </div>
 
           <button type="submit" class="btn-terracotta mt-20 w-full">
-            Publish Advertisement to Marketplace <span>&rarr;</span>
+            Publish Advertisement to Marketplace <span>→</span>
           </button>
+
         </form>
       </div>
 
+      <!-- 4. Sidebar explaining escrow milestone protection -->
       <aside class="sidebar-wrapper">
         <div class="info-card">
           <h3 class="info-card-title">Escrow Protection Guarantee</h3>
           <p class="info-card-p">Your deposited project budget remains safely protected in platform escrow. Funds are only transferred to the freelancer after you review and approve each completed technical milestone.</p>
+
           <div class="guarantee-box">
             <div class="guarantee-title">Verified Milestone Flow</div>
             <p class="info-card-p">Clients retain 100% control over payments until deliverables meet stated benchmark criteria.</p>
@@ -125,5 +134,48 @@
     </div>
   </main>
 
+  <script>
+    // 1. Fetch active client info so the top-right badge shows the right person and company
+    async function loadCornerClientProfile() {
+      try {
+        const res = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
+        const data = await res.json();
+
+        if (data.error) return;
+
+        // 2. Read client name and company name from response or first project
+        const projects = data.projects || [];
+        const clientName =
+          data.client_name ||
+          (projects.length > 0 ? projects[0].client_name : '') ||
+          'Client Workspace';
+
+        const companyName =
+          data.company_name ||
+          (projects.length > 0 ? projects[0].company_name : '');
+
+        // 3. Build initials and update the top-right corner badge
+        const initials = String(clientName)
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map(part => part[0].toUpperCase())
+          .join('') || 'CL';
+
+        document.getElementById('client-corner-avatar').textContent = initials;
+        document.getElementById('client-corner-name').textContent = companyName
+          ? `${clientName} (${companyName})`
+          : clientName;
+      } catch (err) {
+        // Keep default text if loading fails
+      }
+    }
+
+    loadCornerClientProfile();
+  </script>
+
 </body>
 </html>
+
+
