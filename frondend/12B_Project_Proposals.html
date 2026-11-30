@@ -1,13 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!--
-  Page: 12B_Project_Proposals.html
-  Part: Part C (Client side)
-  Purpose: Displays the selected project's details without an outer frame, shows only proposals
-           submitted for that specific project, polls for new proposals live, and provides
-           a View Progress button once a proposal is ACCEPTED.
-  Database tables: PROJECTS, PROPOSALS
--->
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,28 +10,34 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
 </head>
+
 <body>
 
+  <!-- 1. Top navigation bar with client links and corner profile badge -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
       <span class="brand-title">Zelance</span>
     </a>
+
     <nav class="nav-links">
       <a href="11_Client_Post_Project.html" class="nav-link">+ Post Project</a>
       <a href="12_Client_Review_Proposals.html" class="nav-link active">My Projects</a>
-      <a href="10_Client_Profile.html" class="nav-link">Profile</a>
+      <a href="10_Client_Profile.php" class="nav-link">Profile</a>
+
       <div class="user-pill">
-        <div class="user-avatar-circle">SJ</div>
-        <span>Dr. Sarah Jenkins</span>
+        <div class="user-avatar-circle" id="client-corner-avatar">CL</div>
+        <span id="client-corner-name">Client Workspace</span>
       </div>
+
       <a href="02_Login_Role.html" class="nav-link">Log Out</a>
     </nav>
   </header>
 
+  <!-- 2. Main container showing the selected project and its incoming proposals -->
   <main class="stage-container">
     <div class="mb-20">
-      <a href="12_Client_Review_Proposals.html" class="nav-link">&larr; Back to My Posted Projects</a>
+      <a href="12_Client_Review_Proposals.html" class="nav-link">← Back to My Posted Projects</a>
     </div>
 
     <section class="mb-20">
@@ -49,41 +48,57 @@
   </main>
 
   <script>
+    // 1. Store last proposals snapshot so we only redraw when something changes
     let lastProposalsSignature = '';
 
-    function escapeHtml(value) {
-      return String(value ?? '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
-    }
+    // 2. Safely escape special characters before placing text into HTML
+    // 1. Build HTML entity strings using character code 38 (&) to avoid paste issues
+function escapeHtml(value) {
+  const amp = String.fromCharCode(38);
+  const lt = amp + 'lt;';
+  const gt = amp + 'gt;';
+  const quot = amp + 'quot;';
+  const apos = amp + '#39;';
 
+  // 2. Replace special characters in safe order so & is escaped first
+  return String(value ?? '')
+    .replaceAll(amp, amp + 'amp;')
+    .replaceAll('<', lt)
+    .replaceAll('>', gt)
+    .replaceAll('"', quot)
+    .replaceAll("'", apos);
+}
+
+    // 3. Format database date string as YYYY-MM-DD
     function formatDate(val) {
       if (!val) return 'TBD';
       return String(val).slice(0, 10);
     }
 
+    // 4. Show waiting box when no proposals have arrived for this project yet
     function renderWaitingBox(projectTitle) {
-      const label = projectTitle ? ` for &ldquo;${escapeHtml(projectTitle)}&rdquo;` : '';
+      const label = projectTitle ? ` for “${escapeHtml(projectTitle)}”` : '';
       return `
         <div class="card-box mb-20">
-          <h3 class="title card-title-sm">We&apos;ll wait for freelancers to send their proposals</h3>
+          <h3 class="title card-title-sm">We'll wait for freelancers to send their proposals</h3>
           <p class="subtext proposal-body">No proposals have been sent${label} yet. Once a freelancer submits a proposal, it will appear right here.</p>
         </div>
       `;
     }
 
+    // 5. Build one proposal card with LKR bid, delivery days, and Accept / View Progress buttons
     function renderProposalCard(pr, idx) {
       const topClass = idx === 0 ? 'proposal-card-top' : '';
       const priceClass = idx === 0 ? 'price-highlight' : 'price-regular';
+
       const bidText = pr.bid_amount !== undefined && pr.bid_amount !== null && pr.bid_amount !== ''
-        ? `$${Number(pr.bid_amount).toFixed(2)}`
+        ? `LKR ${Number(pr.bid_amount).toFixed(2)}`
         : 'Bid Pending';
+
       const daysText = pr.delivery_days !== undefined && pr.delivery_days !== null && pr.delivery_days !== ''
         ? `${escapeHtml(pr.delivery_days)} Days Delivery`
         : 'Delivery TBD';
+
       const msgText = pr.cover_letter ?? pr.message ?? '';
       const pid = Number(pr.project_id);
 
@@ -92,23 +107,25 @@
           <div class="proposal-header">
             <div>
               <h4 class="title card-title-sm">${escapeHtml(pr.freelancer_name || ('Freelancer #' + pr.freelancer_id))}</h4>
-              <p class="subtext">Proposal #${Number(pr.proposal_id)} &bull; Project #${pid} &bull; Status: <strong>${escapeHtml(pr.proposal_status || 'PENDING')}</strong></p>
+              <p class="subtext">Proposal #${Number(pr.proposal_id)} • Project #${pid} • Status: <strong>${escapeHtml(pr.proposal_status || 'PENDING')}</strong></p>
             </div>
+
             <div>
               <div class="page-title ${priceClass}">${bidText}</div>
               <p class="subtext">${daysText}</p>
             </div>
           </div>
-          ${msgText ? `<p class="subtext proposal-body">&ldquo;${escapeHtml(msgText)}&rdquo;</p>` : ''}
+
+          ${msgText ? `<p class="subtext proposal-body">“${escapeHtml(msgText)}”</p>` : ''}
+
           <div class="proposal-actions">
             ${pr.proposal_status === 'ACCEPTED'
               ? `<span class="subtext"><strong>Accepted</strong></span>
-                 <a href="15_Project_Progress.html?project_id=${pid}" class="btn-accept">View Progress &rarr;</a>`
+                 <a href="15_Project_Progress.html?project_id=${pid}" class="btn-accept">View Progress →</a>`
               : `<form method="post" action="../backend/accept_proposal.php">
                    <input type="hidden" name="proposal_id" value="${Number(pr.proposal_id)}">
                    <input type="hidden" name="project_id" value="${pid}">
-                   <input type="hidden" name="bid_amount" value="${escapeHtml(pr.bid_amount ?? 0)}">
-                   <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
+                   <button type="submit" class="btn-accept">Accept Proposal & Fund Escrow →</button>
                  </form>`
             }
           </div>
@@ -116,6 +133,7 @@
       `;
     }
 
+    // 6. Load this client's selected project and its proposals from load_client_proposals.php
     async function initProjectProposalsPage() {
       const container = document.getElementById('selected-project-proposals');
       const params = new URLSearchParams(window.location.search);
@@ -124,14 +142,39 @@
       try {
         const baseRes = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
         const baseData = await baseRes.json();
+
         if (baseData.error) {
           container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error: ${escapeHtml(baseData.error)}</p></div>`;
           return;
         }
 
         const projects = baseData.projects || [];
+
+        // 7. Update top-right corner profile badge with client name and initials
+        const clientName =
+          baseData.client_name ||
+          (projects.length > 0 ? projects[0].client_name : '') ||
+          'Client Workspace';
+        const companyName =
+          baseData.company_name ||
+          (projects.length > 0 ? projects[0].company_name : '');
+
+        const initials = String(clientName)
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map(part => part[0].toUpperCase())
+          .join('') || 'CL';
+
+        document.getElementById('client-corner-avatar').textContent = initials;
+        document.getElementById('client-corner-name').textContent = companyName
+          ? `${clientName} (${companyName})`
+          : clientName;
+
+        // 8. Pick the requested project only from this client's own projects
         const activeProject =
-          projects.find(p => Number(p.project_id) === requestedId) ||
+          (requestedId > 0 ? projects.find(p => Number(p.project_id) === requestedId) : null) ||
           projects.find(p => Number(p.project_id) === Number(baseData.selected_project_id)) ||
           projects[0] ||
           null;
@@ -141,6 +184,7 @@
           return;
         }
 
+        // 9. Fetch proposals belonging only to this client's selected project
         const propRes = await fetch(
           `../backend/load_client_proposals.php?project_id=${encodeURIComponent(activeProject.project_id)}`,
           { cache: 'no-store' }
@@ -150,6 +194,7 @@
           pr => Number(pr.project_id) === Number(activeProject.project_id)
         );
 
+        // 10. Skip re-rendering if nothing changed since last poll
         const signature = JSON.stringify({
           pid: Number(activeProject.project_id),
           status: activeProject.project_status,
@@ -161,21 +206,25 @@
         }
         lastProposalsSignature = signature;
 
+        // 11. Draw project header (without outer card border) followed by proposal cards
         container.innerHTML = `
           <div class="page-header-row">
             <div class="proposal-header">
               <div>
-                <p class="section-eyebrow">Project #${Number(activeProject.project_id)} &bull; ${escapeHtml(activeProject.ai_area)} &bull; ${escapeHtml(activeProject.project_status)}</p>
+                <p class="section-eyebrow">Project #${Number(activeProject.project_id)} • ${escapeHtml(activeProject.ai_area)} • ${escapeHtml(activeProject.project_status)}</p>
                 <h1 class="page-title">${escapeHtml(activeProject.project_title)}</h1>
-                <p class="page-subtext">Posted: ${escapeHtml(formatDate(activeProject.posted_date))} &bull; Deadline: ${escapeHtml(formatDate(activeProject.deadline_date))} &bull; ${proposals.length} Proposal(s)</p>
+                <p class="page-subtext">Posted: ${escapeHtml(formatDate(activeProject.posted_date))} • Deadline: ${escapeHtml(formatDate(activeProject.deadline_date))} • ${proposals.length} Proposal(s)</p>
               </div>
+
               <div>
-                <div class="page-title price-highlight">$${Number(activeProject.budget).toFixed(2)}</div>
+                <div class="page-title price-highlight">LKR ${Number(activeProject.budget).toFixed(2)}</div>
                 <p class="subtext">Project Budget</p>
               </div>
             </div>
+
             <p class="subtext proposal-body">${escapeHtml(activeProject.description)}</p>
           </div>
+
           ${proposals.length === 0
             ? renderWaitingBox(activeProject.project_title)
             : proposals.map((pr, idx) => renderProposalCard(pr, idx)).join('')
@@ -186,6 +235,7 @@
       }
     }
 
+    // 12. Load immediately and poll every 8 seconds for live updates
     initProjectProposalsPage();
     setInterval(initProjectProposalsPage, 8000);
   </script>

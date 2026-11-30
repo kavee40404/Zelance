@@ -1,11 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<!--
-  Page: 15_Project_Progress.html
-  Part: Part C (Client side)
-  Purpose: Shows Project Progress as Pending (in form layout) until the accepted freelancer submits progress,
-           then displays the freelancer's submitted progress details.
--->
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,29 +10,35 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
 </head>
+
 <body>
 
+  <!-- 1. Top navigation bar with client links and corner profile badge -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
       <span class="brand-title">Zelance</span>
     </a>
+
     <nav class="nav-links">
       <a href="11_Client_Post_Project.html" class="nav-link">+ Post Project</a>
       <a href="12_Client_Review_Proposals.html" class="nav-link">My Projects</a>
       <a href="15_Project_Progress.html" class="nav-link active">Project Progress</a>
-      <a href="10_Client_Profile.html" class="nav-link">Profile</a>
+      <a href="10_Client_Profile.php" class="nav-link">Profile</a>
+
       <div class="user-pill">
-        <div class="user-avatar-circle">SJ</div>
-        <span>Dr. Sarah Jenkins</span>
+        <div class="user-avatar-circle" id="client-corner-avatar">CL</div>
+        <span id="client-corner-name">Client Workspace</span>
       </div>
+
       <a href="02_Login_Role.html" class="nav-link">Log Out</a>
     </nav>
   </header>
 
+  <!-- 2. Main container showing Pending status or submitted freelancer progress -->
   <main class="stage-container">
     <div class="mb-20">
-      <a href="12_Client_Review_Proposals.html" class="nav-link">&larr; Back to My Posted Projects</a>
+      <a href="12_Client_Review_Proposals.html" class="nav-link">← Back to My Posted Projects</a>
     </div>
 
     <section class="mb-20">
@@ -48,26 +49,84 @@
   </main>
 
   <script>
+    // 1. Safely escape text before inserting into HTML
     function escapeHtml(value) {
+      const amp = String.fromCharCode(38);
+      const lt = String.fromCharCode(60);
+      const gt = String.fromCharCode(62);
+      const dq = String.fromCharCode(34);
+      const sq = String.fromCharCode(39);
+
       return String(value ?? '')
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;');
+        .replaceAll(amp, amp + 'amp;')
+        .replaceAll(lt, amp + 'lt;')
+        .replaceAll(gt, amp + 'gt;')
+        .replaceAll(dq, amp + 'quot;')
+        .replaceAll(sq, amp + '#39;');
     }
 
+    // 2. Update the top-right corner badge using the active client's name and company
+    function updateCornerClientBadge(clientData) {
+      const projects = clientData.projects || [];
+      const clientName =
+        clientData.client_name ||
+        (projects.length > 0 ? projects[0].client_name : '') ||
+        'Client Workspace';
+      const companyName =
+        clientData.company_name ||
+        (projects.length > 0 ? projects[0].company_name : '');
+
+      const initials = String(clientName)
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0].toUpperCase())
+        .join('') || 'CL';
+
+      document.getElementById('client-corner-avatar').textContent = initials;
+      document.getElementById('client-corner-name').textContent = companyName
+        ? `${clientName} (${companyName})`
+        : clientName;
+    }
+
+    // 3. Load progress for the client's project and show Pending form until freelancer submits
     async function loadClientProgress() {
       const container = document.getElementById('client-progress-view');
       const params = new URLSearchParams(window.location.search);
       const requestedId = Number(params.get('project_id') || 0);
 
-      const url = requestedId > 0
-        ? `../backend/load_project_progress.php?project_id=${encodeURIComponent(requestedId)}`
+      let targetProjectId = requestedId;
+
+      try {
+        // 4. Fetch this client's own projects first to update corner badge and verify project scope
+        const clientRes = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
+        const clientData = await clientRes.json();
+
+        if (!clientData.error) {
+          updateCornerClientBadge(clientData);
+          const ownedProjects = clientData.projects || [];
+
+          if (targetProjectId <= 0 && ownedProjects.length > 0) {
+            targetProjectId = Number(ownedProjects[0].project_id);
+          } else if (targetProjectId > 0 && ownedProjects.length > 0) {
+            const belongsToClient = ownedProjects.some(p => Number(p.project_id) === targetProjectId);
+            if (!belongsToClient) {
+              targetProjectId = Number(ownedProjects[0].project_id);
+            }
+          }
+        }
+      } catch (e) {
+        // Continue to progress endpoint if client check fails
+      }
+
+      const url = targetProjectId > 0
+        ? `../backend/load_project_progress.php?project_id=${encodeURIComponent(targetProjectId)}`
         : '../backend/load_project_progress.php';
 
       try {
-        const res = await fetch(url);
+        // 5. Fetch project details, accepted proposal, and saved progress from backend
+        const res = await fetch(url, { cache: 'no-store' });
         const data = await res.json();
 
         if (data.error) {
@@ -79,6 +138,7 @@
         const accepted = data.accepted_proposal;
         const progress = data.progress;
 
+        // 6. Show empty state if no project is available
         if (!project) {
           container.innerHTML = `
             <div class="card-box mb-20">
@@ -89,16 +149,18 @@
           return;
         }
 
+        // 7. Build project header summary
         const headerHtml = `
           <div class="page-header-row">
             <div class="proposal-header">
               <div>
-                <p class="section-eyebrow">Project #${Number(project.project_id)} &bull; ${escapeHtml(project.ai_area)} &bull; ${escapeHtml(project.project_status)}</p>
+                <p class="section-eyebrow">Project #${Number(project.project_id)} • ${escapeHtml(project.ai_area)} • ${escapeHtml(project.project_status)}</p>
                 <h1 class="page-title">${escapeHtml(project.project_title)}</h1>
                 <p class="page-subtext">${accepted
                   ? `Assigned Freelancer: <strong>${escapeHtml(accepted.freelancer_name || ('Freelancer #' + accepted.freelancer_id))}</strong> (Proposal #${Number(accepted.proposal_id)})`
                   : 'Waiting for a proposal to be accepted.'}</p>
               </div>
+
               <div>
                 <div class="page-title price-highlight">${progress ? Number(progress.progress_percent) + '%' : 'Pending'}</div>
                 <p class="subtext">Progress Status</p>
@@ -107,7 +169,7 @@
           </div>
         `;
 
-        // Until freelancer fills progress, show the progress form in Pending state
+        // 8. Show Pending read-only form until the freelancer submits progress
         if (!progress) {
           container.innerHTML = `
             ${headerHtml}
@@ -123,10 +185,12 @@
                   <label class="subtext"><strong>Completion Percentage</strong></label><br>
                   <input type="text" value="Pending (0%)" disabled style="width:100%;padding:10px;margin-top:6px;">
                 </div>
+
                 <div class="mb-20">
-                  <label class="subtext"><strong>Milestone &amp; Progress Notes</strong></label><br>
+                  <label class="subtext"><strong>Milestone & Progress Notes</strong></label><br>
                   <textarea rows="3" disabled style="width:100%;padding:10px;margin-top:6px;">Pending — waiting for freelancer to fill project progress...</textarea>
                 </div>
+
                 <div>
                   <label class="subtext"><strong>Deliverable Link</strong></label><br>
                   <input type="text" value="Pending" disabled style="width:100%;padding:10px;margin-top:6px;">
@@ -137,17 +201,19 @@
           return;
         }
 
-        // Once freelancer submits progress, display the filled progress details
+        // 9. Display the freelancer's submitted progress details once saved
         container.innerHTML = `
           ${headerHtml}
           <div class="card-box mb-20 proposal-card-top">
             <div class="proposal-header">
               <div>
-                <p class="section-eyebrow">Submitted by ${escapeHtml(progress.freelancer_name)} &bull; Updated: ${escapeHtml(progress.updated_at)}</p>
+                <p class="section-eyebrow">Submitted by ${escapeHtml(progress.freelancer_name)} • Updated: ${escapeHtml(progress.updated_at)}</p>
                 <h2 class="title card-title-sm">Project Progress: ${Number(progress.progress_percent)}% Complete</h2>
               </div>
             </div>
+
             <p class="subtext proposal-body">${escapeHtml(progress.progress_notes)}</p>
+
             ${progress.deliverable_url
               ? `<p class="subtext mt-20"><strong>Deliverable:</strong> <a href="${escapeHtml(progress.deliverable_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(progress.deliverable_url)}</a></p>`
               : ''
@@ -159,6 +225,7 @@
       }
     }
 
+    // 10. Load progress when the page opens
     loadClientProgress();
   </script>
 
