@@ -4,11 +4,55 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zelance - Browse Projects & Submit Proposals</title>
+  <title>Zelance - Available Projects</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
+  <style>
+    /* 1. Popup modal overlay and centered card styling */
+    .proposal-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+    }
+
+    .proposal-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .proposal-modal-box {
+      width: 100%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    .proposal-modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .proposal-modal-close {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+  </style>
 </head>
 
 <body>
@@ -22,32 +66,32 @@
 
     <nav class="nav-links">
       <a href="13_Freelancer_Dashboard.html" class="nav-link">Dashboard</a>
-      <a href="14_Freelancer_Browse_Projects.html" class="nav-link active">Browse Projects</a>
+      <a href="14_Freelancer_Browse_Projects.html" class="nav-link active">Available Projects</a>
       <a href="15_Project_Progress.html" class="nav-link">Project Progress</a>
       <a href="09_Skills_And_Services.html" class="nav-link">Skills</a>
 
       <div class="user-pill">
-        <div class="user-avatar-circle">FL</div>
-        <span>Freelancer Workspace</span>
+        <div class="user-avatar-circle" id="freelancer-corner-avatar">FL</div>
+        <span id="freelancer-corner-name">Freelancer #1</span>
       </div>
 
       <a href="02_Login_Role.html" class="nav-link">Log Out</a>
     </nav>
   </header>
 
-  <!-- 2. Main container for browsing client projects, sending proposals, and updating progress -->
-  <main class="stage-container">
+  <!-- 2. Main container showing available client projects for the active freelancer -->
+  <main class="stage-container" id="freelancer-main-container">
     <div class="page-header-row">
-      <p class="section-eyebrow">Marketplace Search • Proposal Submission</p>
-      <h1 class="page-title">Explore Open AI Projects</h1>
-      <p class="page-subtext">View each project's client company and poster details, choose a project, and submit your proposal.</p>
+      <p class="section-eyebrow" id="freelancer-id-label">Freelancer Workspace • Freelancer ID: #1</p>
+      <h1 class="page-title">Available Projects</h1>
+      <p class="page-subtext">Browse open projects posted by clients. Click Choose Project to send your proposal and wait for client approval.</p>
     </div>
 
-    <!-- 3. List of available client projects -->
+    <!-- 3. Available projects list (OPEN projects only) -->
     <section class="mb-20">
       <div class="card-box">
-        <h2 class="title card-title-sm">Available Client Projects</h2>
-        <p class="subtext mt-6">Click a project to inspect the client company, poster name, and scope below.</p>
+        <h2 class="title card-title-sm">Open Client Projects</h2>
+        <p class="subtext mt-6">Choose a project to open the proposal box. Once submitted, wait for the client to accept your proposal.</p>
 
         <div id="available-projects-list" class="mt-20">
           <p class="subtext"><strong>Loading available projects...</strong></p>
@@ -55,75 +99,81 @@
       </div>
     </section>
 
-    <!-- 4. Selected project scope on the left and proposal form on the right -->
-    <div class="post-layout-grid">
-      <div class="card-box" id="selected-project-scope">
-        <p class="subtext"><strong>Loading selected project details...</strong></p>
-      </div>
-
-      <div class="form-card">
-        <h2 class="title card-title-sm">Submit Your Proposal</h2>
-
-        <form id="proposal-submit-form" method="post" action="../backend/submit_proposal.php">
-          <input type="hidden" id="proposal-project-id" name="project_id" value="1">
-
-          <div class="form-group">
-            <label class="label">Selected Project</label>
-            <div class="input-box">
-              <input type="text" id="selected-project-label" value="Loading..." readonly>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label">Your Bid Amount (LKR)</label>
-            <div class="input-box">
-              <input type="number" name="bid_amount" id="bid-amount-input" value="1500" min="10" max="10000000" step="100" required>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label">Estimated Delivery Time (Days)</label>
-            <div class="input-box">
-              <input type="number" name="delivery_days" id="delivery-days-input" value="10" min="1" max="365" required>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label">Cover Letter & Technical Approach</label>
-            <div class="textarea-box">
-              <textarea name="cover_letter" id="cover-letter-input" rows="4" required placeholder="Explain how you will build and deliver this AI solution..."></textarea>
-            </div>
-          </div>
-
-          <button type="submit" class="btn-terracotta mt-20 w-full">
-            Submit Technical Proposal <span>→</span>
-          </button>
-
-          <p id="proposal-submit-status" class="subtext mt-12"></p>
-        </form>
-      </div>
-    </div>
-
-    <!-- // sithmi -->
-    <section id="accepted-progress-section" class="mt-20 mb-20">
-      <div class="page-header-row">
-        <p class="section-eyebrow">Acceptance Notifications • Active Project Progress</p>
-        <h2 class="page-title">Accepted Proposals & Progress Updates</h2>
-        <p class="page-subtext">When a client accepts your proposal, you are notified here to fill in your project progress for the client.</p>
-      </div>
-
-      <div id="freelancer-accepted-list">
-        <p class="subtext"><strong>Checking accepted proposals...</strong></p>
+    <!-- 4. Notice for proposals already sent and waiting for client approval -->
+    <section id="sent-proposals-notice" class="mb-20" style="display:none;">
+      <div class="card-box">
+        <h2 class="title card-title-sm">Proposals Sent — Waiting for Client Approval</h2>
+        <p class="subtext mt-6">Clients review proposals and accept the best fit. Once a client approves your project, you can manage progress on the Project Progress page.</p>
+        <div id="sent-proposals-list" class="mt-12"></div>
       </div>
     </section>
   </main>
 
-  <script>
-    // 1. Store loaded client projects and the currently selected project ID
-    let availableProjects = [];
-    let activeBrowseProjectId = 0;
+  <!-- 5. Popup modal box opened only when clicking Choose Project on a specific project -->
+  <div id="proposal-modal" class="proposal-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-project-title">
+    <div class="proposal-modal-box">
+      <div class="proposal-modal-top">
+        <div>
+          <p class="section-eyebrow" id="modal-project-meta">Project Details</p>
+          <h2 class="title card-title-sm mt-6" id="modal-project-title">Send Proposal</h2>
+          <p class="subtext mt-6" id="modal-project-encouragement"></p>
+        </div>
+        <button type="button" class="proposal-modal-close" id="close-proposal-modal" onclick="closeProposalModal()">Close ×</button>
+      </div>
 
-    // 2. Safely escape text before inserting into HTML (using String.fromCharCode to avoid any quote issues)
+      <p class="subtext mt-12" id="modal-project-description"></p>
+
+      <form id="proposal-submit-form" method="post" action="../backend/save_project_progress.php" class="mt-20">
+        <input type="hidden" id="proposal-action" name="action" value="submit_proposal">
+        <input type="hidden" id="proposal-project-id" name="project_id" value="">
+        <input type="hidden" id="proposal-freelancer-id" name="freelancer_id" value="1">
+
+        <div class="form-group">
+          <label class="label">Chosen Project</label>
+          <div class="input-box">
+            <input type="text" id="selected-project-label" value="" readonly>
+          </div>
+        </div>
+
+        <div class="form-group mt-12">
+          <label class="label">Your Budget Amount (LKR — Any Amount)</label>
+          <div class="input-box">
+            <input type="number" name="bid_amount" id="bid-amount-input" value="1500" min="1" step="any" required>
+          </div>
+        </div>
+
+        <div class="form-group mt-12">
+          <label class="label">Estimated Delivery Time (Days)</label>
+          <div class="input-box">
+            <input type="number" name="delivery_days" id="delivery-days-input" value="10" min="1" max="365" required>
+          </div>
+        </div>
+
+        <div class="form-group mt-12">
+          <label class="label">Proposal Message / Cover Letter</label>
+          <div class="textarea-box">
+            <textarea name="cover_letter" id="cover-letter-input" rows="4" required placeholder="Write your proposal for this project..."></textarea>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-terracotta mt-20 w-full">
+          Submit Proposal <span>→</span>
+        </button>
+
+        <p id="proposal-submit-status" class="subtext mt-12"></p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 1. Track freelancer ID, available OPEN projects, chosen project ID, and sent proposals
+    let activeFreelancerId = 1;
+    let availableProjects = [];
+    let chosenProjectId = 0;
+    let sentProposalsByProject = {};
+    let isFreelancerAllowed = true;
+
+    // 2. Safely escape text before inserting into HTML
     function escapeHtml(value) {
       const amp = String.fromCharCode(38);
       const lt = String.fromCharCode(60);
@@ -139,72 +189,92 @@
         .replaceAll(sq, amp + '#39;');
     }
 
-    // 3. Load the chosen project's company info and scope into the left card and proposal form
-    function selectBrowseProject(projectId) {
-      const pid = Number(projectId);
-      const found = availableProjects.find(p => Number(p.project_id) === pid);
-      if (!found) return;
+    // 3. Identify the active freelancer and enforce freelancer-only access
+    function resolveFreelancerIdentity(data) {
+      const params = new URLSearchParams(window.location.search);
+      const roleParam = String(params.get('role') || '').toUpperCase();
+      const sessionRole = String(data.session_role || data.role || '').toUpperCase();
 
-      activeBrowseProjectId = pid;
-      document.getElementById('proposal-project-id').value = String(pid);
-
-      const companyTag = found.company_name ? ` (${found.company_name})` : '';
-      document.getElementById('selected-project-label').value = `#${pid} — ${found.project_title}${companyTag}`;
-
-      const companyInfo = found.company_name
-        ? `<strong>${escapeHtml(found.company_name)}</strong>${found.industry ? ' • ' + escapeHtml(found.industry) : ''}`
-        : 'Client Organization';
-      const posterInfo = found.client_name ? escapeHtml(found.client_name) : ('Client #' + Number(found.client_id));
-
-      document.getElementById('selected-project-scope').innerHTML = `
-        <div class="proposal-header">
-          <div>
-            <p class="section-eyebrow">Project #${pid} • ${escapeHtml(found.ai_area)} • ${escapeHtml(found.project_status)}</p>
-            <h2 class="title card-title-sm mt-6">${escapeHtml(found.project_title)}</h2>
-            <p class="subtext mt-6">Company: ${companyInfo} • Posted by: <strong>${posterInfo}</strong></p>
-            <p class="subtext mt-6">Deadline: ${escapeHtml(String(found.deadline_date || '').slice(0, 10))} • Proposals: ${Number(found.proposal_count || 0)}</p>
+      if (roleParam === 'CLIENT' || sessionRole === 'CLIENT') {
+        isFreelancerAllowed = false;
+        document.getElementById('freelancer-main-container').innerHTML = `
+          <div class="card-box mt-20">
+            <p class="section-eyebrow">Access Restricted</p>
+            <h1 class="page-title mt-6">Freelancers Only</h1>
+            <p class="subtext proposal-body">This page is for freelancers only. Clients can manage projects and proposals in the Client Workspace.</p>
+            <div class="mt-20">
+              <a href="12_Client_Review_Proposals.html" class="btn-accept">Go to Client Projects →</a>
+            </div>
           </div>
+        `;
+        return false;
+      }
 
-          <div>
-            <div class="page-title price-regular text-terracotta">LKR ${Number(found.budget).toFixed(2)}</div>
-            <p class="subtext">Client Budget</p>
-          </div>
-        </div>
+      const queryFid = Number(params.get('freelancer_id') || 0);
+      const sessionFid = Number(data.freelancer_id || data.session_user_id || 0);
+      activeFreelancerId = queryFid > 0 ? queryFid : (sessionFid > 0 ? sessionFid : 1);
 
-        <p class="subtext proposal-body">${escapeHtml(found.description)}</p>
-      `;
+      const fName = data.freelancer_name || `Freelancer #${activeFreelancerId}`;
+      const initials = String(fName)
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0].toUpperCase())
+        .join('') || 'FL';
 
-      renderAvailableProjectsList();
+      document.getElementById('freelancer-corner-avatar').textContent = initials;
+      document.getElementById('freelancer-corner-name').textContent = `${fName} (#${activeFreelancerId})`;
+      document.getElementById('freelancer-id-label').textContent = `Freelancer Workspace • Freelancer ID: #${activeFreelancerId}`;
+      document.getElementById('proposal-freelancer-id').value = String(activeFreelancerId);
+
+      isFreelancerAllowed = true;
+      return true;
     }
 
-    // 4. Draw the list of open projects with company name, poster name, and LKR budget
+    // 4. Build message showing how many freelancers already sent proposals and inviting the freelancer to send
+    function getProposalNote(count) {
+      const n = Number(count || 0);
+      if (n <= 0) {
+        return '0 freelancers have sent proposals yet — you can be the first to send yours!';
+      }
+      const label = n === 1 ? '1 freelancer has' : `${n} freelancers have`;
+      return `${label} already sent proposals, but you can also send yours!`;
+    }
+
+    // 5. Render available (OPEN) projects only, with proposal count, note, and Choose Project button
     function renderAvailableProjectsList() {
+      if (!isFreelancerAllowed) return;
       const listEl = document.getElementById('available-projects-list');
 
       if (!availableProjects.length) {
-        listEl.innerHTML = `<p class="subtext">No client projects available right now.</p>`;
+        listEl.innerHTML = `<p class="subtext">No available open projects right now.</p>`;
         return;
       }
 
       listEl.innerHTML = availableProjects.map(p => {
         const pid = Number(p.project_id);
-        const isSelected = pid === Number(activeBrowseProjectId);
+        const count = Number(p.proposal_count || 0);
+        const isChosen = pid === Number(chosenProjectId);
         const companyName = p.company_name ? escapeHtml(p.company_name) : 'Client Organization';
         const posterName = p.client_name ? escapeHtml(p.client_name) : ('Client #' + Number(p.client_id));
+        const sent = sentProposalsByProject[String(pid)];
 
         return `
-          <div class="card-box mb-20 ${isSelected ? 'proposal-card-top' : ''}">
+          <div class="card-box mb-20 ${isChosen ? 'proposal-card-top' : ''}">
             <div class="proposal-header">
               <div>
                 <h3 class="title card-title-sm">#${pid} — ${escapeHtml(p.project_title)}</h3>
-                <p class="subtext mt-6">Company: <strong>${companyName}</strong> • Posted by: <strong>${posterName}</strong> • ${escapeHtml(p.ai_area)}</p>
+                <p class="subtext mt-6">Company: <strong>${companyName}</strong> • Posted by: <strong>${posterName}</strong> • Status: <strong>${escapeHtml(p.project_status)}</strong></p>
+                <p class="subtext mt-6"><strong>Proposals Sent: ${count}</strong> — ${escapeHtml(getProposalNote(count))}</p>
               </div>
 
               <div>
                 <div class="page-title price-regular">LKR ${Number(p.budget).toFixed(2)}</div>
-                <button type="button" class="btn-accept" onclick="selectBrowseProject(${pid})">
-                  ${isSelected ? 'Selected for Proposal' : 'Choose Project'}
+                <button type="button" class="btn-accept" onclick="chooseProject(${pid})">
+                  Choose Project
                 </button>
+                ${sent ? `<p class="subtext mt-6"><strong>Proposal Sent — Waiting for Client Approval</strong></p>` : ''}
               </div>
             </div>
           </div>
@@ -212,186 +282,187 @@
       }).join('');
     }
 
-    // 5. Fetch available projects from load_client_proposals.php
+    // 6. Render waiting list for proposals submitted by this freelancer
+    function renderSentProposalsNotice() {
+      if (!isFreelancerAllowed) return;
+      const section = document.getElementById('sent-proposals-notice');
+      const listEl = document.getElementById('sent-proposals-list');
+      const items = Object.values(sentProposalsByProject);
+
+      if (!items.length) {
+        section.style.display = 'none';
+        listEl.innerHTML = '';
+        return;
+      }
+
+      section.style.display = 'block';
+      listEl.innerHTML = items.map(item => `
+        <div class="card-box mb-20">
+          <p class="subtext"><strong>Project #${Number(item.project_id)} — ${escapeHtml(item.project_title)}</strong> • Your Bid: <strong>LKR ${Number(item.bid_amount).toFixed(2)}</strong> • Delivery: ${escapeHtml(item.delivery_days)} Days • Status: <strong>Waiting for Client Approval</strong></p>
+        </div>
+      `).join('');
+    }
+
+    // 7. Open proposal popup only after clicking Choose Project on a specific project
+    function chooseProject(projectId) {
+      if (!isFreelancerAllowed) return;
+
+      const pid = Number(projectId);
+      const found = availableProjects.find(p => Number(p.project_id) === pid);
+      if (!found) return;
+
+      chosenProjectId = pid;
+      renderAvailableProjectsList();
+
+      const count = Number(found.proposal_count || 0);
+      const companyName = found.company_name ? found.company_name : 'Client Organization';
+      const posterName = found.client_name ? found.client_name : ('Client #' + Number(found.client_id));
+
+      document.getElementById('proposal-project-id').value = String(pid);
+      document.getElementById('proposal-freelancer-id').value = String(activeFreelancerId);
+      document.getElementById('selected-project-label').value = `#${pid} - ${found.project_title} (${companyName})`;
+      document.getElementById('modal-project-meta').textContent = `Project #${pid} • ${companyName} • Posted by ${posterName} • Client Budget: LKR ${Number(found.budget).toFixed(2)}`;
+      document.getElementById('modal-project-title').textContent = found.project_title;
+      document.getElementById('modal-project-encouragement').textContent = getProposalNote(count);
+      document.getElementById('modal-project-description').textContent = found.description || '';
+
+      const statusEl = document.getElementById('proposal-submit-status');
+      statusEl.innerHTML = sentProposalsByProject[String(pid)]
+        ? '<strong>Proposal already sent for this project.</strong> Waiting for client approval.'
+        : '';
+
+      document.getElementById('proposal-modal').classList.add('is-open');
+    }
+
+    // 8. Close proposal popup modal
+    function closeProposalModal() {
+      document.getElementById('proposal-modal').classList.remove('is-open');
+    }
+
+    // 9. Close modal when clicking backdrop or pressing Escape
+    document.getElementById('proposal-modal').addEventListener('click', function (event) {
+      if (event.target === this) {
+        closeProposalModal();
+      }
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') {
+        closeProposalModal();
+      }
+    });
+
+    // 10. Load OPEN projects from all clients and filter out non-open projects
     async function loadAvailableProjects() {
       const listEl = document.getElementById('available-projects-list');
-      const scopeEl = document.getElementById('selected-project-scope');
 
       try {
         const res = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
-        const data = await res.json();
+        const text = await res.text();
+
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (err) {
+          listEl.innerHTML = `<p class="subtext">Invalid server response loading projects: ${escapeHtml(text)}</p>`;
+          return;
+        }
+
+        if (!resolveFreelancerIdentity(data)) {
+          return;
+        }
 
         if (data.error) {
           listEl.innerHTML = `<p class="subtext">Error: ${escapeHtml(data.error)}</p>`;
-          scopeEl.innerHTML = `<p class="subtext">Unable to load project details.</p>`;
           return;
         }
 
         const sourceList = (data.all_projects && data.all_projects.length > 0)
           ? data.all_projects
           : (data.projects || []);
-        const sorted = sourceList.slice().sort((a, b) => Number(b.project_id) - Number(a.project_id));
-        const openProjects = sorted.filter(p => String(p.project_status).toUpperCase() === 'OPEN');
 
-        availableProjects = openProjects.length > 0 ? openProjects : sorted;
+        availableProjects = sourceList
+          .filter(p => String(p.project_status || '').toUpperCase() === 'OPEN')
+          .sort((a, b) => Number(b.project_id) - Number(a.project_id));
 
-        if (!availableProjects.length) {
-          listEl.innerHTML = `<p class="subtext">No projects posted yet.</p>`;
-          scopeEl.innerHTML = `<p class="subtext">No project selected.</p>`;
-          return;
-        }
-
-        const stillExists = availableProjects.some(p => Number(p.project_id) === Number(activeBrowseProjectId));
-        const nextId = stillExists ? activeBrowseProjectId : Number(availableProjects[0].project_id);
-        selectBrowseProject(nextId);
+        renderAvailableProjectsList();
+        renderSentProposalsNotice();
       } catch (err) {
         listEl.innerHTML = `<p class="subtext">Error loading projects: ${escapeHtml(err.message)}</p>`;
       }
     }
 
-    // 6. Send freelancer proposal to submit_proposal.php without reloading the page
+    // 11. Submit proposal via save_project_progress.php (action=submit_proposal) and wait for client approval
     document.getElementById('proposal-submit-form').addEventListener('submit', async function (event) {
       event.preventDefault();
+      if (!isFreelancerAllowed) return;
+
       const statusEl = document.getElementById('proposal-submit-status');
-      statusEl.innerHTML = '<strong>Sending proposal...</strong>';
+      const pid = Number(document.getElementById('proposal-project-id').value || 0);
+      const bidAmount = Number(document.getElementById('bid-amount-input').value || 0);
 
-      const formData = new FormData(this);
-
-      try {
-        const res = await fetch('../backend/submit_proposal.php', {
-          method: 'POST',
-          body: formData
-        });
-        const data = await res.json();
-
-        if (data.error) {
-          statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(data.error)}`;
-          return;
-        }
-
-        statusEl.innerHTML = `<strong>Proposal sent!</strong> The client can now review it on their proposals page.`;
-        document.getElementById('cover-letter-input').value = '';
-        await loadAvailableProjects();
-      } catch (err) {
-        statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(err.message)}`;
+      if (pid <= 0) {
+        statusEl.innerHTML = '<strong>Please choose a specific project first.</strong>';
+        return;
       }
-    });
 
-    // 7. Load projects immediately and refresh every 8 seconds
-    loadAvailableProjects();
-    setInterval(loadAvailableProjects, 8000);
+      if (!(bidAmount > 0)) {
+        statusEl.innerHTML = '<strong>Please enter a valid budget amount in LKR.</strong>';
+        return;
+      }
 
-    // // sithmi
-    // 8. Save freelancer progress update to save_project_progress.php
-    async function submitProgress(event, projectId, proposalId) {
-      event.preventDefault();
-      const form = event.target;
-      const statusEl = document.getElementById(`save-status-${projectId}`);
-      statusEl.innerHTML = '<strong>Submitting progress...</strong>';
-
-      const formData = new FormData(form);
-      formData.set('project_id', projectId);
-      formData.set('proposal_id', proposalId);
+      statusEl.innerHTML = '<strong>Sending proposal...</strong>';
+      const formData = new FormData(this);
+      formData.set('action', 'submit_proposal');
+      formData.set('project_id', String(pid));
+      formData.set('freelancer_id', String(activeFreelancerId));
+      formData.set('bid_amount', String(bidAmount));
 
       try {
         const res = await fetch('../backend/save_project_progress.php', {
           method: 'POST',
           body: formData
         });
-        const data = await res.json();
+        const text = await res.text();
+
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (err) {
+          statusEl.innerHTML = `<strong>Server error:</strong> ${escapeHtml(text)}`;
+          return;
+        }
 
         if (data.error) {
           statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(data.error)}`;
           return;
         }
 
-        statusEl.innerHTML = '<strong>Progress saved!</strong> The client can now view your latest update.';
-        setTimeout(loadFreelancerAcceptedProjects, 600);
+        const chosenProj = availableProjects.find(p => Number(p.project_id) === pid);
+        sentProposalsByProject[String(pid)] = {
+          project_id: pid,
+          project_title: chosenProj ? chosenProj.project_title : `Project #${pid}`,
+          bid_amount: bidAmount,
+          delivery_days: Number(formData.get('delivery_days') || 0),
+          freelancer_id: activeFreelancerId
+        };
+
+        statusEl.innerHTML = '<strong>Proposal sent!</strong> Please wait for the client to approve your proposal.';
+        document.getElementById('cover-letter-input').value = '';
+
+        await loadAvailableProjects();
+
+        setTimeout(() => {
+          closeProposalModal();
+        }, 700);
       } catch (err) {
         statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(err.message)}`;
       }
-    }
+    });
 
-    // // sithmi
-    // 9. Load accepted proposals so the freelancer gets notified and can fill progress updates
-    async function loadFreelancerAcceptedProjects() {
-      const container = document.getElementById('freelancer-accepted-list');
-
-      try {
-        const res = await fetch('../backend/load_project_progress.php', { cache: 'no-store' });
-        const data = await res.json();
-
-        if (data.error) {
-          container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error: ${escapeHtml(data.error)}</p></div>`;
-          return;
-        }
-
-        const acceptedList = data.accepted_proposals || [];
-        const allProgress = data.all_progress || {};
-
-        if (acceptedList.length === 0) {
-          container.innerHTML = `
-            <div class="card-box mb-20">
-              <h3 class="title card-title-sm">No Accepted Proposals Yet</h3>
-              <p class="subtext proposal-body">Once a client accepts one of your proposals, you will be notified here to fill in your project progress.</p>
-            </div>
-          `;
-          return;
-        }
-
-        container.innerHTML = acceptedList.map(item => {
-          const pid = Number(item.project_id);
-          const prid = Number(item.proposal_id);
-          const existing = allProgress[String(pid)] || null;
-          const currentPercent = existing ? Number(existing.progress_percent) : 0;
-          const currentNotes = existing ? existing.progress_notes : '';
-          const currentUrl = existing ? existing.deliverable_url : '';
-
-          return `
-            <div class="card-box mb-20 proposal-card-top">
-              <div class="proposal-header">
-                <div>
-                  <p class="section-eyebrow">Notification: Proposal #${prid} Accepted • Project #${pid}</p>
-                  <h3 class="title card-title-sm">${escapeHtml(item.project_title)}</h3>
-                  <p class="subtext">Freelancer: <strong>${escapeHtml(item.freelancer_name || ('Freelancer #' + item.freelancer_id))}</strong> • Bid: LKR ${Number(item.bid_amount).toFixed(2)} • Delivery: ${escapeHtml(item.delivery_days)} Days</p>
-                </div>
-
-                <div>
-                  <div class="page-title price-highlight">${existing ? currentPercent + '%' : 'Pending'}</div>
-                  <p class="subtext">${existing ? 'Last updated: ' + escapeHtml(existing.updated_at) : 'Action Required'}</p>
-                </div>
-              </div>
-
-              <form onsubmit="submitProgress(event, ${pid}, ${prid})" class="mt-20">
-                <div class="mb-20">
-                  <label class="subtext"><strong>Completion Percentage (0 - 100%)</strong></label><br>
-                  <input type="number" name="progress_percent" min="0" max="100" value="${currentPercent}" required style="width:100%;padding:10px;margin-top:6px;">
-                </div>
-
-                <div class="mb-20">
-                  <label class="subtext"><strong>Project Progress Notes & Milestones Completed</strong></label><br>
-                  <textarea name="progress_notes" rows="4" required placeholder="Describe completed work, milestones, and next steps..." style="width:100%;padding:10px;margin-top:6px;">${escapeHtml(currentNotes)}</textarea>
-                </div>
-
-                <div class="mb-20">
-                  <label class="subtext"><strong>Deliverable / Demo Link (Optional)</strong></label><br>
-                  <input type="text" name="deliverable_url" value="${escapeHtml(currentUrl)}" placeholder="https://github.com/... or Google Drive link" style="width:100%;padding:10px;margin-top:6px;">
-                </div>
-
-                <button type="submit" class="btn-accept">Submit Project Progress →</button>
-                <p id="save-status-${pid}" class="subtext mt-20"></p>
-              </form>
-            </div>
-          `;
-        }).join('');
-      } catch (err) {
-        container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading accepted projects: ${escapeHtml(err.message)}</p></div>`;
-      }
-    }
-
-    // // sithmi
-    // 10. Check for accepted proposals right away when page opens
-    loadFreelancerAcceptedProjects();
+    // 12. Load available projects on page open and refresh every 8 seconds
+    loadAvailableProjects();
+    setInterval(loadAvailableProjects, 8000);
   </script>
 
 </body>
