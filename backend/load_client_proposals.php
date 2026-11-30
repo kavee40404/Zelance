@@ -1,5 +1,7 @@
 <?php
 session_start();
+ini_set('display_errors', '0');
+ob_start();
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/db_connect.php';
 
@@ -52,13 +54,15 @@ try {
         $proposals = $propStmt->fetchAll();
     }
 
+    ob_clean();
     echo json_encode([
         'latest_project'      => $latest_project,
         'selected_project_id' => $selected_project_id,
         'projects'            => $projects,
         'proposals'           => $proposals
     ]);
-} catch (PDOException $e) {
+} catch (Throwable $e) {
+    ob_clean();
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);
 }

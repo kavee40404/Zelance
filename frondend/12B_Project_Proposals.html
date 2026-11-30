@@ -3,8 +3,9 @@
 <!--
   Page: 12B_Project_Proposals.html
   Part: Part C (Client side)
-  Purpose: Displays the selected project's details without an outer frame and only the proposals submitted for that specific project,
-           with a View Progress button once a proposal is accepted.
+  Purpose: Displays the selected project's details without an outer frame, shows only proposals
+           submitted for that specific project, polls for new proposals live, and provides
+           a View Progress button once a proposal is ACCEPTED.
   Database tables: PROJECTS, PROPOSALS
 -->
 <head>
@@ -18,7 +19,6 @@
 </head>
 <body>
 
-  <!-- Top Navigation Bar -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
@@ -36,7 +36,6 @@
     </nav>
   </header>
 
-  <!-- Main Content Stage -->
   <main class="stage-container">
     <div class="mb-20">
       <a href="12_Client_Review_Proposals.html" class="nav-link">&larr; Back to My Posted Projects</a>
@@ -50,6 +49,8 @@
   </main>
 
   <script>
+    let lastProposalsSignature = '';
+
     function escapeHtml(value) {
       return String(value ?? '')
         .replaceAll('&', '&amp;')
@@ -120,10 +121,8 @@
       const params = new URLSearchParams(window.location.search);
       const requestedId = Number(params.get('project_id') || 0);
 
-      container.innerHTML = `<p class="subtext"><strong>Loading proposals...</strong></p>`;
-
       try {
-        const baseRes = await fetch('../backend/load_client_proposals.php');
+        const baseRes = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
         const baseData = await baseRes.json();
         if (baseData.error) {
           container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error: ${escapeHtml(baseData.error)}</p></div>`;
@@ -142,11 +141,25 @@
           return;
         }
 
-        const propRes = await fetch(`../backend/load_client_proposals.php?project_id=${encodeURIComponent(activeProject.project_id)}`);
+        const propRes = await fetch(
+          `../backend/load_client_proposals.php?project_id=${encodeURIComponent(activeProject.project_id)}`,
+          { cache: 'no-store' }
+        );
         const propData = await propRes.json();
         const proposals = (propData.proposals || []).filter(
           pr => Number(pr.project_id) === Number(activeProject.project_id)
         );
+
+        const signature = JSON.stringify({
+          pid: Number(activeProject.project_id),
+          status: activeProject.project_status,
+          props: proposals.map(pr => [Number(pr.proposal_id), pr.proposal_status, pr.bid_amount, pr.delivery_days])
+        });
+
+        if (signature === lastProposalsSignature) {
+          return;
+        }
+        lastProposalsSignature = signature;
 
         container.innerHTML = `
           <div class="page-header-row">
@@ -174,6 +187,7 @@
     }
 
     initProjectProposalsPage();
+    setInterval(initProjectProposalsPage, 8000);
   </script>
 
 </body>

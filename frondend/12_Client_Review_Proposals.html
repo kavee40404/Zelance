@@ -3,8 +3,8 @@
 <!--
   Page: 12_Client_Review_Proposals.html
   Part: Part C (Client side)
-  Purpose: Lists the client's posted projects (most recent first) and shows the green View Proposals
-           button only for projects that already have freelancer proposals.
+  Purpose: Lists the client's posted projects (most recent first), shows View Proposals only when
+           proposals exist, and polls for new freelancer proposals so counts update live.
   Database tables: PROJECTS, PROPOSALS
 -->
 <head>
@@ -18,7 +18,6 @@
 </head>
 <body>
 
-  <!-- Top Navigation Bar -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
@@ -36,13 +35,12 @@
     </nav>
   </header>
 
-  <!-- Main Content Stage -->
   <main class="stage-container">
     <section class="mb-20">
       <div class="page-header-row">
         <p class="section-eyebrow">Client Workspace &bull; Posted Advertisements</p>
         <h1 class="page-title">My Posted Projects</h1>
-        <p class="page-subtext">Most recent projects appear first. Projects with proposals show View Proposals to review bids.</p>
+        <p class="page-subtext">Most recent projects appear first. Updates automatically when freelancers submit proposals.</p>
       </div>
       <div id="posted-projects-list">
         <div class="card-box mb-20">
@@ -53,16 +51,15 @@
   </main>
 
   <script>
+    let lastProjectsSignature = '';
+
     function escapeHtml(value) {
-      return String(value ?? '').replace(/[&<>"']/g, function (ch) {
-        return ({
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;'
-        })[ch];
-      });
+      return String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
     }
 
     function formatDate(val) {
@@ -74,13 +71,13 @@
       const projectsBox = document.getElementById('posted-projects-list');
 
       try {
-        const res = await fetch('../backend/load_client_proposals.php');
+        const res = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
         const text = await res.text();
         let data;
         try {
           data = JSON.parse(text);
         } catch (e) {
-          projectsBox.innerHTML = `<div class="card-box mb-20"><p class="subtext">Invalid JSON response from backend/load_client_proposals.php.</p></div>`;
+          projectsBox.innerHTML = `<div class="card-box mb-20"><p class="subtext">Invalid JSON from backend/load_client_proposals.php: ${escapeHtml(text)}</p></div>`;
           return;
         }
 
@@ -90,6 +87,15 @@
         }
 
         const projects = (data.projects || []).slice().sort((a, b) => Number(b.project_id) - Number(a.project_id));
+        const signature = JSON.stringify(
+          projects.map(p => [Number(p.project_id), Number(p.proposal_count || 0), p.project_status])
+        );
+
+        if (signature === lastProjectsSignature) {
+          return;
+        }
+        lastProjectsSignature = signature;
+
         if (projects.length === 0) {
           projectsBox.innerHTML = `
             <div class="card-box mb-20">
@@ -130,6 +136,7 @@
     }
 
     loadPostedProjects();
+    setInterval(loadPostedProjects, 8000);
   </script>
 
 </body>
