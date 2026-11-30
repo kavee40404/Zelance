@@ -1,23 +1,21 @@
-## Local PHP & SQL Server Setup
+Quick Setup Guide (PHP + SQL Server)
 
-To connect the PHP backend to Microsoft SQL Server (`ZelanceDB`) using PDO ODBC:
+If you're running Zelance on your PC for the first time, do these 3 quick steps:
 
-1. **Enable the `pdo_odbc` extension in PHP:**
-   - Open `C:\xampp\php\php.ini` in a text editor.
-   - Search for `pdo_odbc` (`Ctrl + F`).
-   - Uncomment the line by removing the leading semicolon (`;`):
-     ```ini
+1. Turn on pdo_odbc in XAMPP PHP
+   - Open C:\xampp\php\php.ini in Notepad or VS Code.
+   - Press Ctrl + F and search for pdo_odbc.
+   - Delete the ";" in front of that line so it looks like:
      extension=pdo_odbc
-     ```
-   - Save the file (`Ctrl + S`).
+   - Save the file (Ctrl + S).
 
-2. **Verify the Database Connection (`backend/db_connect.php`):**
-   - Ensure SQL Server (`.\SQLEXPRESS`) is running with `ZelanceDB` created.
-   - Update the server name in `backend/db_connect.php` if your local SQL Server instance differs from `.\SQLEXPRESS`.
+2. Make sure SQL Server & ZelanceDB are ready
+   - Run database/ZelanceDB.sql in SSMS so ZelanceDB is created.
+   - If your SQL Server name isn't .\SQLEXPRESS, change the server name inside backend/db_connect.php.
 
-3. **Run the Application Locally:**
-   - Open a terminal in the project root folder and start PHP's built-in server:
-     ```powershell
+3. Start the site
+   - Open a terminal in the main Zelance folder and run:
      C:\xampp\php\php.exe -S localhost:8000
-     ```
-   - Open `http://localhost:8000/frondend/01_Home_Landing.html` in your browser.
+   - Then open http://localhost:8000/frondend/01_Home_Landing.html in your browser.
+
+(Note for emails: if you don't set up backend/mail_config.php using mail_config.example.php, any verification or reset codes will just save to backend/sent_emails.log so you can still test without Gmail.)
