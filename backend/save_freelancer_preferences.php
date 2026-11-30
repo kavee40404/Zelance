@@ -1,0 +1,62 @@
+
+<?php
+session_start();
+
+require_once __DIR__ . '/db_connect.php';
+
+// Check freelancer login
+if (
+    !isset($_SESSION['user_id']) ||
+    $_SESSION['role'] !== 'FREELANCER'
+) {
+    header("Location: ../frondend/01_Login.html");
+    exit;
+}
+
+$freelancer_id = $_SESSION['user_id'];
+
+// Get form values
+$engagement_type = trim($_POST['engagement_type'] ?? '');
+$availability = trim($_POST['availability'] ?? '');
+$hourly_rate = $_POST['hourly_rate'] ?? '';
+$minimum_budget = $_POST['minimum_budget'] ?? '';
+
+// Validate hourly rate
+if (!is_numeric($hourly_rate) || $hourly_rate < 10 || $hourly_rate > 500) {
+    exit("Please enter a valid hourly rate.");
+}
+
+// Validate minimum budget
+if (
+    $minimum_budget !== '' &&
+    (
+        !is_numeric($minimum_budget) ||
+        $minimum_budget < 50 ||
+        $minimum_budget > 50000
+    )
+) {
+    exit("Please enter a valid minimum project budget.");
+}
+
+// Update freelancer preferences
+$sql = "UPDATE dbo.FREELANCERS
+        SET engagement_type = ?,
+            availability = ?,
+            hourly_rate = ?,
+            minimum_budget = ?
+        WHERE freelancer_id = ?";
+
+$stmt = $conn->prepare($sql);
+
+$stmt->execute([
+    $engagement_type,
+    $availability,
+    $hourly_rate,
+    $minimum_budget !== '' ? $minimum_budget : null,
+    $freelancer_id
+]);
+
+// Continue to Skills & Services
+header("Location: ../frondend/09_Skills_And_Services.html");
+exit;
+?>

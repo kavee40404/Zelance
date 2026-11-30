@@ -23,7 +23,7 @@
     <p class="subtext">Add degrees and verify technical experience.</p>
 
     <!-- Connecting database here: this form saves degree, institution, graduation_year, and portfolio_url into the FREELANCER_EDUCATION table. -->
-    <form method="post" action="08_Freelancer_Step3_Preferences.html">
+    <form method="post" action="../backend/save_freelancer_education.php">
       <div class="form-group">
         <label class="label">Degree / Academic Qualification</label>
         <div class="input-box">
@@ -34,21 +34,23 @@
       <div class="form-group">
         <label class="label">University / Institution</label>
         <div class="input-box">
-          <input type="text" name="institution" value="Plymouth University / NSBM Green University" required>
+          <input type="text" name="institution" required>
         </div>
       </div>
 
       <div class="form-group">
         <label class="label">Years of Practical AI Experience</label>
         <div class="input-box">
-          <input type="text" name="experience_years" value="4.5 Years">
+          <input type="number" name="experience_years" 
+                  min="0" step="0.1">
         </div>
       </div>
 
       <div class="form-group">
         <label class="label">Portfolio / GitHub Profile URL</label>
         <div class="input-box">
-          <input type="url" name="portfolio_url" value="https://github.com/kaveewithgravity">
+          <input type="url" name="portfolio_url" 
+                  placeholder="https://github.com/yourusername">
         </div>
       </div>
 
