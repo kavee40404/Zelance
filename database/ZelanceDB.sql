@@ -893,3 +893,12 @@ END;
 GO
 
 
+USE ZelanceDB;
+GO
+
+ALTER TABLE dbo.FREELANCERS
+ADD
+    engagement_type NVARCHAR(50) NULL,
+    minimum_budget DECIMAL(10,2) NULL;
+GO
+
