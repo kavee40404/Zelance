@@ -644,6 +644,8 @@ CREATE TABLE dbo.PAYMENTS
     CHECK (amount >= 0),
     CHECK (platform_fee >= 0)
 );
+
+USE ZelanceDB;
 GO
 
 CREATE TABLE dbo.REVIEWS
@@ -797,6 +799,97 @@ INNER JOIN dbo.USERS u ON f.freelancer_id = u.user_id
 LEFT JOIN dbo.ASSIGNMENTS a ON f.freelancer_id = a.freelancer_id
 LEFT JOIN dbo.REVIEWS r ON f.freelancer_id = r.reviewee_id
 GROUP BY f.freelancer_id, u.full_name, f.headline, f.total_earned;
+GO
+
+
+-- =================================================
+-- PART B Freelancer average rating & skill-matching
+-- =================================================
+
+
+USE ZelanceDB;
+GO
+
+CREATE OR ALTER FUNCTION dbo.fn_calculate_freelancer_avg_rating
+(
+    @freelancer_id INT
+)
+RETURNS DECIMAL(3,2)
+AS
+BEGIN
+    DECLARE @avg_rating DECIMAL(3,2);
+
+    SELECT
+        @avg_rating = CAST(
+            AVG(CAST(rating AS DECIMAL(3,2)))
+            AS DECIMAL(3,2)
+        )
+    FROM dbo.REVIEWS
+    WHERE reviewee_id = @freelancer_id;
+
+    RETURN @avg_rating;
+END;
+GO
+
+
+
+USE ZelanceDB;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_match_freelancers_by_skills
+    @project_id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH RequiredSkills AS
+    (
+        SELECT DISTINCT skill_id
+        FROM dbo.PROJECT_REQUIREMENTS
+        WHERE project_id = @project_id
+    ),
+    TotalRequired AS
+    (
+        SELECT COUNT(*) AS total_required_skills
+        FROM RequiredSkills
+    ),
+    FreelancerMatches AS
+    (
+        SELECT
+            f.freelancer_id,
+            f.headline,
+            f.location,
+            f.hourly_rate,
+            COUNT(DISTINCT rs.skill_id) AS matched_skills
+        FROM dbo.FREELANCERS f
+        INNER JOIN dbo.FREELANCER_SKILLS fs
+            ON f.freelancer_id = fs.freelancer_id
+        INNER JOIN RequiredSkills rs
+            ON fs.skill_id = rs.skill_id
+        GROUP BY
+            f.freelancer_id,
+            f.headline,
+            f.location,
+            f.hourly_rate
+    )
+    SELECT TOP 10
+        fm.freelancer_id,
+        fm.headline,
+        fm.location,
+        fm.hourly_rate,
+        fm.matched_skills,
+        tr.total_required_skills,
+        CAST(
+            fm.matched_skills * 100.0 /
+            NULLIF(tr.total_required_skills, 0)
+            AS DECIMAL(5,2)
+        ) AS match_percentage
+    FROM FreelancerMatches fm
+    CROSS JOIN TotalRequired tr
+    ORDER BY
+        fm.matched_skills DESC,
+        match_percentage DESC;
+END;
 GO
 
 
