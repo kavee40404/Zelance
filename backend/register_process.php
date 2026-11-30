@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once 'db_connect.php';
+require_once 'mailer.php';
 
 //getting values from html file
 $full_name = $_POST['full_name'];
@@ -12,7 +13,7 @@ $role      = $_POST['role'];
 $hashed_password = password_hash($password, PASSWORD_DEFAULT);
 
 // 3. Save into USERS table
-$sql = "INSERT INTO USERS (full_name, email, password_hash, role, status) VALUES (?, ?, ?, ?, 'ACTIVE')";
+$sql = "INSERT INTO USERS (full_name, email, password_hash, role, status) VALUES (?, ?, ?, ?, 'PENDING')";
 $stmt = $conn->prepare($sql);
 $stmt->execute([$full_name, $email, $hashed_password, $role]);
 
@@ -37,6 +38,12 @@ $_SESSION['user_id'] = $user_id;
 $_SESSION['email']   = $email;
 $_SESSION['role']    = $role;
 
+// 7. Create a random 6-digit code and email it
+$code = rand(100000, 999999);
+$_SESSION['verify_code'] = $code;
+
+$emailMsg = "<h2>Welcome to Zelance!</h2><p>Your 6-digit verification code is: <b>$code</b></p>";
+sendEmail($email, "Zelance Email Verification Code", $emailMsg);
 header("Location: ../frondend/05_Email_Verification.html");
 exit;
 ?>
