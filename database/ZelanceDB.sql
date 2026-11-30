@@ -543,8 +543,6 @@ END;
 GO
 
 
--- View has to start from here since SQL reads top-to-bottom and Part C's tables must exist first - Kaveesha.
--- Shows each client's total spent, open project count, and total proposals received
 GO
 
 CREATE VIEW vw_client_expenditure_summary AS
@@ -583,7 +581,7 @@ BEGIN
 END
 GO
 
--- 2. Part C Trigger: Fires when a proposal status updates to 'ACCEPTED'
+//trigger
 CREATE TRIGGER dbo.trg_proposal_accepted_update_project
 ON dbo.PROPOSALS
 AFTER UPDATE
@@ -591,17 +589,17 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Only run if proposal_status was updated and at least one row became 'ACCEPTED'
+    
     IF UPDATE(proposal_status) AND EXISTS (SELECT 1 FROM inserted WHERE proposal_status = 'ACCEPTED')
     BEGIN
-        -- Update parent project status to IN_PROGRESS
+        
         UPDATE p
         SET p.project_status = 'IN_PROGRESS'
         FROM dbo.PROJECTS p
         INNER JOIN inserted i ON p.project_id = i.project_id
         WHERE i.proposal_status = 'ACCEPTED';
 
-        -- Reject other competing pending proposals on the same project
+        
         UPDATE pr
         SET pr.proposal_status = 'REJECTED'
         FROM dbo.PROPOSALS pr
@@ -610,7 +608,7 @@ BEGIN
           AND pr.proposal_id <> i.proposal_id
           AND pr.proposal_status = 'PENDING';
 
-        -- Insert active contract into ASSIGNMENTS if one does not already exist
+        
         INSERT INTO dbo.ASSIGNMENTS (project_id, freelancer_id, agreed_amount, start_date, contract_status)
         SELECT
             i.project_id,
