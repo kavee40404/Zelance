@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zelance - Admin Dashboard</title>
-     <link rel="preconnect" href="https://fonts.googleapis.com">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zelance - Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
 </head>
 <body class="admin-layout">
 
-    <aside class="admin-sidebar">
+  <aside class="admin-sidebar">
     <div>
       <div class="brand-wrap">
         <div class="star-icon"></div>
@@ -19,17 +19,18 @@
       </div>
       <nav class="side-nav-menu admin-menu-list">
         <a href="18_Admin_Dashboard.html" class="side-nav-item active">Overview &amp; Metrics</a>
-        <a href="10_Client_Profile.html" class="side-nav-item">User Management</a>
+        <a href="10_Client_Profile.php" class="side-nav-item">User Management</a>
         <a href="14_Freelancer_Browse_Projects.html" class="side-nav-item">Project Postings</a>
-        <a href="16_Payment.html" class="side-nav-item">Payments &amp; Balances</a>
+        <a href="16_payment.html" class="side-nav-item">Payments &amp; Balances</a>
+        <a href="19_Leave_Review.html" class="side-nav-item">Project Reviews</a>
         <a href="01_Home_Landing.html" class="side-nav-item">Public Site</a>
       </nav>
     </div>
 
     <div class="admin-user-pill">
-      <div class="user-avatar-circle admin-avatar-bg">AD</div>
+      <div class="user-avatar-circle admin-avatar-bg" id="admin-avatar">AD</div>
       <div>
-        <div class="admin-user-title">Administrator</div>
+        <div class="admin-user-title" id="admin-name">Administrator</div>
         <div class="admin-user-sub">System Operations</div>
       </div>
     </div>
@@ -39,38 +40,35 @@
     <div class="page-header-row">
       <p class="section-eyebrow">Platform Administration</p>
       <h1 class="page-title">Admin Dashboard</h1>
-      <p class="page-subtext">Monitor active engagements, platform volume, and system verification logs.</p>
+      <p class="page-subtext">Live platform statistics from USERS, PROJECTS, PAYMENTS, sp_generate_revenue_report, and vw_freelancer_project_summary.</p>
     </div>
-
-    <!-- Connecting database here: This section aggregates platform statistics from USERS, PROJECTS, and PAYMENTS tables using stored procedures and views. -->
 
     <!-- KPI Metric Cards Grid -->
     <div class="kpi-grid">
       <div class="kpi-card">
         <span class="kpi-label">Total Users</span>
-        <div class="kpi-val">1,248</div>
-        <p class="subtext">820 Freelancers &bull; 428 Clients</p>
+        <div class="kpi-val" id="kpi-total-users">-</div>
+        <p class="subtext" id="kpi-users-sub">Loading...</p>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Active AI Projects</span>
-        <div class="kpi-val">142</div>
-        <p class="subtext">38 Open Bidding &bull; 94 In Progress</p>
+        <span class="kpi-label">AI Projects</span>
+        <div class="kpi-val" id="kpi-total-projects">-</div>
+        <p class="subtext" id="kpi-projects-sub">Loading...</p>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Total Volume Protected</span>
-        <div class="kpi-val">$184,250</div>
-        <p class="subtext">Platform Fee Yield: $9,212.50</p>
+        <span class="kpi-label">Completed Volume</span>
+        <div class="kpi-val" id="kpi-total-volume">LKR 0.00</div>
+        <p class="subtext" id="kpi-fee-sub">Platform Fee Yield: LKR 0.00</p>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">Platform Health</span>
-        <div class="kpi-val text-success">100%</div>
-        <p class="subtext">All Services Operational</p>
+        <span class="kpi-label">Average Rating</span>
+        <div class="kpi-val text-success" id="kpi-avg-rating">-</div>
+        <p class="subtext" id="kpi-reviews-sub">Loading...</p>
       </div>
     </div>
 
-    <!-- Tables Split Grid -->
+    <!-- Tables Split Grid 1: Recent Payments + Recent Users -->
     <div class="dashboard-split-grid mt-20">
-      <!-- Recent Payment Transactions -->
       <div class="panel-card">
         <h2 class="title panel-title-text">Recent Payment Transactions</h2>
         <table class="admin-table">
@@ -78,71 +76,236 @@
             <tr>
               <th>ID</th>
               <th>Project</th>
-              <th>Amount</th>
+              <th>Total (LKR)</th>
               <th>Status</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td>#TXN-901</td>
-              <td>Fine-tune Llama 3 (70B)</td>
-              <td>$3,360.00</td>
-              <td><span class="status-pill status-held">HELD IN DEPOSIT</span></td>
-            </tr>
-            <tr>
-              <td>#TXN-898</td>
-              <td>Autonomous Agent Swarm</td>
-              <td>$4,800.00</td>
-              <td><span class="status-pill status-active">RELEASED</span></td>
-            </tr>
-            <tr>
-              <td>#TXN-895</td>
-              <td>Computer Vision Pipeline</td>
-              <td>$1,950.00</td>
-              <td><span class="status-pill status-active">RELEASED</span></td>
-            </tr>
+          <tbody id="recent-payments-body">
+            <tr><td colspan="4">Loading transactions...</td></tr>
           </tbody>
         </table>
       </div>
 
-      <!-- Activity Logs -->
       <div class="panel-card">
-        <h2 class="title panel-title-text">Recent System Activity Logs</h2>
+        <h2 class="title panel-title-text">Recent Platform Users</h2>
         <table class="admin-table">
           <thead>
             <tr>
-              <th>Event</th>
-              <th>Entity</th>
-              <th>Time</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Role</th>
               <th>Status</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody id="recent-users-body">
+            <tr><td colspan="4">Loading users...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tables Split Grid 2: Stored Procedure Revenue Report + View Freelancer Summary -->
+    <div class="dashboard-split-grid mt-20">
+      <div class="panel-card">
+        <h2 class="title panel-title-text">Revenue Report by AI Area</h2>
+        <p class="subtext mt-6">Powered by stored procedure <code>dbo.sp_generate_revenue_report</code></p>
+
+        <form id="revenue-filter-form" class="mt-12" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+          <div>
+            <label class="label" for="start_date">Start Date</label>
+            <div class="input-box">
+              <input type="date" id="start_date" name="start_date" value="2020-01-01">
+            </div>
+          </div>
+          <div>
+            <label class="label" for="end_date">End Date</label>
+            <div class="input-box">
+              <input type="date" id="end_date" name="end_date">
+            </div>
+          </div>
+          <button type="submit" class="btn-terracotta">Run Report</button>
+        </form>
+
+        <table class="admin-table mt-12">
+          <thead>
             <tr>
-              <td>Milestone Submitted</td>
-              <td>#PROJECT-1</td>
-              <td>10 mins ago</td>
-              <td><span class="status-pill status-held">PENDING</span></td>
+              <th>AI Area</th>
+              <th>Payments</th>
+              <th>Volume (LKR)</th>
+              <th>5% Fee (LKR)</th>
             </tr>
+          </thead>
+          <tbody id="revenue-report-body">
+            <tr><td colspan="4">Loading revenue report...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-card">
+        <h2 class="title panel-title-text">Freelancer Project Summary</h2>
+        <p class="subtext mt-6">Powered by SQL view <code>dbo.vw_freelancer_project_summary</code></p>
+        <table class="admin-table mt-12">
+          <thead>
             <tr>
-              <td>User Verified</td>
-              <td>kaveesha@ai.dev</td>
-              <td>2 hours ago</td>
-              <td><span class="status-pill status-active">VERIFIED</span></td>
+              <th>Freelancer</th>
+              <th>Active / Done</th>
+              <th>Avg Rating</th>
+              <th>Total Earned</th>
             </tr>
-            <tr>
-              <td>Project Advertised</td>
-              <td>NeuralCloud Inc.</td>
-              <td>4 hours ago</td>
-              <td><span class="status-pill status-active">PUBLISHED</span></td>
-            </tr>
+          </thead>
+          <tbody id="freelancer-summary-body">
+            <tr><td colspan="4">Loading freelancer summary...</td></tr>
           </tbody>
         </table>
       </div>
     </div>
   </main>
 
+  <script>
+    function escapeHtml(value) {
+      const amp = String.fromCharCode(38);
+      return String(value ?? '')
+        .replaceAll(amp, amp + 'amp;')
+        .replaceAll('<', amp + 'lt;')
+        .replaceAll('>', amp + 'gt;')
+        .replaceAll('"', amp + 'quot;')
+        .replaceAll("'", amp + '#39;');
+    }
 
-    
+    function formatLkr(value) {
+      return 'LKR ' + Number(value || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function statusClass(statusText) {
+      const s = String(statusText || '').toUpperCase();
+      if (s === 'COMPLETED' || s === 'ACTIVE' || s === 'VERIFIED') {
+        return 'status-active';
+      }
+      return 'status-held';
+    }
+
+    async function loadAdminDashboard(startDate, endDate) {
+      const query = new URLSearchParams();
+      if (startDate) query.set('start_date', startDate);
+      if (endDate) query.set('end_date', endDate);
+
+      const url = '../backend/load_admin_dashboard.php' + (query.toString() ? '?' + query.toString() : '');
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+
+        if (data.error) {
+          document.getElementById('recent-payments-body').innerHTML =
+            '<tr><td colspan="4">Error: ' + escapeHtml(data.error) + '</td></tr>';
+          return;
+        }
+
+        // Update admin badge
+        const adminName = data.admin_name || 'Administrator';
+        const initials = adminName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || 'AD';
+        document.getElementById('admin-avatar').textContent = initials;
+        document.getElementById('admin-name').textContent = adminName;
+
+        // Sync date inputs
+        if (data.start_date) document.getElementById('start_date').value = data.start_date;
+        if (data.end_date) document.getElementById('end_date').value = data.end_date;
+
+        // Populate KPI cards
+        const u = data.kpis.users || {};
+        const p = data.kpis.projects || {};
+        const pay = data.kpis.payments || {};
+        const rev = data.kpis.reviews || {};
+
+        document.getElementById('kpi-total-users').textContent = Number(u.total_users || 0).toLocaleString('en-US');
+        document.getElementById('kpi-users-sub').textContent =
+          Number(u.total_freelancers || 0) + ' Freelancers • ' + Number(u.total_clients || 0) + ' Clients';
+
+        document.getElementById('kpi-total-projects').textContent = Number(p.total_projects || 0).toLocaleString('en-US');
+        document.getElementById('kpi-projects-sub').textContent =
+          Number(p.open_projects || 0) + ' Open • ' + Number(p.in_progress_projects || 0) + ' In Progress • ' + Number(p.completed_projects || 0) + ' Completed';
+
+        document.getElementById('kpi-total-volume').textContent = formatLkr(pay.total_volume || 0);
+        document.getElementById('kpi-fee-sub').textContent =
+          'Platform Fee Yield: ' + formatLkr(pay.total_fee_yield || 0);
+
+        document.getElementById('kpi-avg-rating').textContent = Number(rev.avg_platform_rating || 0).toFixed(2) + ' / 5.0';
+        document.getElementById('kpi-reviews-sub').textContent =
+          Number(rev.total_reviews || 0) + ' Reviews • ' + Number(pay.completed_transactions || 0) + ' Completed Payments';
+
+        // Populate Recent Payments table
+        const payments = data.recent_payments || [];
+        document.getElementById('recent-payments-body').innerHTML = payments.length
+          ? payments.map(row => `
+              <tr>
+                <td>#PAY-${Number(row.payment_id)}</td>
+                <td>${escapeHtml(row.project_title)}</td>
+                <td>${formatLkr(row.total_amount)}</td>
+                <td><span class="status-pill ${statusClass(row.payment_status)}">${escapeHtml(row.payment_status)}</span></td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4">No payments recorded yet.</td></tr>';
+
+        // Populate Recent Users table
+        const users = data.recent_users || [];
+        document.getElementById('recent-users-body').innerHTML = users.length
+          ? users.map(row => `
+              <tr>
+                <td>${escapeHtml(row.full_name)}</td>
+                <td>${escapeHtml(row.email)}</td>
+                <td>${escapeHtml(row.role)}</td>
+                <td><span class="status-pill ${statusClass(row.status)}">${escapeHtml(row.status)}</span></td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4">No users found.</td></tr>';
+
+        // Populate sp_generate_revenue_report table
+        const revRows = data.revenue_report || [];
+        document.getElementById('revenue-report-body').innerHTML = revRows.length
+          ? revRows.map(row => `
+              <tr>
+                <td><strong>${escapeHtml(row.ai_area)}</strong></td>
+                <td>${Number(row.total_payments || 0)}</td>
+                <td>${formatLkr(row.total_volume)}</td>
+                <td>${formatLkr(row.platform_fee_income)}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4">No completed payments in this date range.</td></tr>';
+
+        // Populate vw_freelancer_project_summary table
+        const flRows = data.freelancer_summary || [];
+        document.getElementById('freelancer-summary-body').innerHTML = flRows.length
+          ? flRows.map(row => `
+              <tr>
+                <td>
+                  <strong>${escapeHtml(row.freelancer_name)}</strong>
+                  <div class="subtext">${escapeHtml(row.headline || '')}</div>
+                </td>
+                <td>${Number(row.active_projects || 0)} / ${Number(row.completed_projects || 0)}</td>
+                <td>${row.avg_rating !== null && row.avg_rating !== undefined ? Number(row.avg_rating).toFixed(2) : 'No reviews'}</td>
+                <td>${formatLkr(row.total_earned)}</td>
+              </tr>
+            `).join('')
+          : '<tr><td colspan="4">No freelancers found.</td></tr>';
+      } catch (err) {
+        document.getElementById('recent-payments-body').innerHTML =
+          '<tr><td colspan="4">Connection error: ' + escapeHtml(err.message) + '</td></tr>';
+      }
+    }
+
+    document.getElementById('revenue-filter-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      loadAdminDashboard(
+        document.getElementById('start_date').value,
+        document.getElementById('end_date').value
+      );
+    });
+
+    loadAdminDashboard();
+  </script>
+
 </body>
 </html>
