@@ -1,5 +1,5 @@
 <?php
-// 1. Start session and hide PHP warnings so JSON stays clean
+// 1. Start session and suppress PHP warnings
 session_start();
 ini_set('display_errors', '0');
 ob_start();
@@ -8,149 +8,175 @@ header('Content-Type: application/json; charset=utf-8');
 // 2. Connect to ZelanceDB in SQL Server
 require_once __DIR__ . '/db_connect.php';
 
-// 3. Read active session identity and optional query filters
+// 3. Read session identity and query parameters
 $sessionRole   = strtoupper((string)($_SESSION['role'] ?? ''));
 $sessionUserId = intval($_SESSION['user_id'] ?? 0);
-$project_id    = intval($_GET['project_id'] ?? 0);
+$projectId     = intval($_GET['project_id'] ?? 0);
+$freelancerIdFilter = ($sessionRole === 'FREELANCER' && $sessionUserId > 0)
+    ? $sessionUserId
+    : intval($_GET['freelancer_id'] ?? 0);
 
 try {
-    // 4. Load all projects ordered most recent first
-    $projStmt = $conn->query("
-        SELECT
-            p.project_id,
-            p.client_id,
-            p.project_title,
-            p.description,
-            p.ai_area,
-            p.budget,
-            p.deadline_date,
-            p.project_status,
-            p.posted_date
-        FROM dbo.PROJECTS p
-        ORDER BY p.project_id DESC
-    ");
-    $allProjects = $projStmt->fetchAll();
+    // 4. Load freelancer display name when available
+    $freelancerName = '';
+    if ($freelancerIdFilter > 0) {
+        $fnStmt = $conn->prepare("SELECT full_name FROM dbo.USERS WHERE user_id = :uid");
+        $fnStmt->execute([':uid' => $freelancerIdFilter]);
+        $fnRow = $fnStmt->fetch();
+        $freelancerName = trim((string)($fnRow['full_name'] ?? ''));
+    }
 
-    // 5. Load all ACCEPTED proposals so only approved freelancers and owning clients see active progress
-    $accStmt = $conn->query("
+    // 5. Load all progress rows from dbo.PROJECT_PROGRESS keyed by project_id
+    $allProgress = [];
+    $progStmt = $conn->query("
+        SELECT
+            pp.progress_id,
+            pp.project_id,
+            pp.proposal_id,
+            pp.freelancer_id,
+            pp.progress_percent,
+            pp.progress_notes,
+            pp.deliverable_url,
+            CONVERT(VARCHAR(19), pp.updated_at, 120) AS updated_at,
+            u.full_name AS freelancer_name
+        FROM dbo.PROJECT_PROGRESS pp
+        LEFT JOIN dbo.USERS u ON pp.freelancer_id = u.user_id
+    ");
+    foreach ($progStmt->fetchAll() as $pRow) {
+        $pidKey = (string)intval($pRow['project_id']);
+        $allProgress[$pidKey] = [
+            'progress_id'      => intval($pRow['progress_id']),
+            'project_id'       => intval($pRow['project_id']),
+            'proposal_id'      => intval($pRow['proposal_id'] ?? 0),
+            'freelancer_id'    => intval($pRow['freelancer_id']),
+            'progress_percent' => intval($pRow['progress_percent'] ?? 0),
+            'progress_notes'   => (string)($pRow['progress_notes'] ?? ''),
+            'deliverable_url'  => (string)($pRow['deliverable_url'] ?? ''),
+            'updated_at'       => (string)($pRow['updated_at'] ?? ''),
+            'freelancer_name'  => (string)($pRow['freelancer_name'] ?? '')
+        ];
+    }
+
+    // 6. Load all ACCEPTED proposals (for freelancer multi-project progress list)
+    $accSql = "
         SELECT
             pr.proposal_id,
             pr.project_id,
             pr.freelancer_id,
             pr.bid_amount,
             pr.delivery_days,
-            pr.message,
             pr.proposal_status,
-            pr.submitted_date,
-            p.client_id,
             p.project_title,
+            p.description,
             p.ai_area,
             p.budget,
-            p.deadline_date,
             p.project_status,
-            u.full_name AS freelancer_name
+            fu.full_name AS freelancer_name,
+            cu.full_name AS client_name,
+            c.company_name AS client_company
         FROM dbo.PROPOSALS pr
         INNER JOIN dbo.PROJECTS p ON pr.project_id = p.project_id
-        LEFT JOIN dbo.USERS u ON pr.freelancer_id = u.user_id
-        WHERE pr.proposal_status = 'ACCEPTED'
-        ORDER BY pr.proposal_id DESC
-    ");
-    $allAcceptedProposals = $accStmt->fetchAll();
+        LEFT JOIN dbo.USERS fu ON pr.freelancer_id = fu.user_id
+        LEFT JOIN dbo.CLIENTS c ON p.client_id = c.client_id
+        LEFT JOIN dbo.USERS cu ON p.client_id = cu.user_id
+        WHERE UPPER(LTRIM(RTRIM(pr.proposal_status))) = 'ACCEPTED'
+    ";
+    $accParams = [];
+    if ($freelancerIdFilter > 0) {
+        $accSql .= " AND pr.freelancer_id = :fid";
+        $accParams[':fid'] = $freelancerIdFilter;
+    }
+    $accSql .= " ORDER BY pr.project_id DESC, pr.proposal_id DESC";
 
-    // 6. Scope accepted proposals strictly to the active freelancer or client when logged in
-    if ($sessionRole === 'FREELANCER' && $sessionUserId > 0) {
-        $accepted_proposals = array_values(array_filter(
-            $allAcceptedProposals,
-            fn($ap) => intval($ap['freelancer_id']) === $sessionUserId
-        ));
-    } elseif ($sessionRole === 'CLIENT' && $sessionUserId > 0) {
-        $accepted_proposals = array_values(array_filter(
-            $allAcceptedProposals,
-            fn($ap) => intval($ap['client_id']) === $sessionUserId
-        ));
-    } else {
-        $accepted_proposals = $allAcceptedProposals;
+    $accStmt = $conn->prepare($accSql);
+    $accStmt->execute($accParams);
+    $acceptedProposals = $accStmt->fetchAll();
+
+    // 7. Load freelancer's own proposals (for Page 14 persistence until 100% completion)
+    $myProposals = [];
+    if ($freelancerIdFilter > 0) {
+        $mpStmt = $conn->prepare("
+            SELECT
+                pr.proposal_id,
+                pr.project_id,
+                pr.freelancer_id,
+                pr.bid_amount,
+                pr.delivery_days,
+                pr.proposal_status,
+                p.project_title,
+                p.project_status,
+                p.budget
+            FROM dbo.PROPOSALS pr
+            INNER JOIN dbo.PROJECTS p ON pr.project_id = p.project_id
+            WHERE pr.freelancer_id = :fid
+            ORDER BY pr.proposal_id DESC
+        ");
+        $mpStmt->execute([':fid' => $freelancerIdFilter]);
+        $myProposals = $mpStmt->fetchAll();
     }
 
-    // 7. Scope visible projects by role when logged in
-    if ($sessionRole === 'FREELANCER' && $sessionUserId > 0) {
-        $approvedProjectIds = array_map(fn($ap) => intval($ap['project_id']), $accepted_proposals);
-        $projects = array_values(array_filter(
-            $allProjects,
-            fn($p) => in_array(intval($p['project_id']), $approvedProjectIds, true)
-        ));
-    } elseif ($sessionRole === 'CLIENT' && $sessionUserId > 0) {
-        $projects = array_values(array_filter(
-            $allProjects,
-            fn($p) => intval($p['client_id']) === $sessionUserId
-        ));
-    } else {
-        $projects = $allProjects;
+    // 8. Load single project + accepted proposal + progress record when project_id is provided
+    $project = null;
+    $acceptedProposal = null;
+    $progress = null;
+
+    if ($projectId > 0) {
+        $projStmt = $conn->prepare("
+            SELECT
+                p.project_id,
+                p.client_id,
+                p.project_title,
+                p.description,
+                p.ai_area,
+                p.budget,
+                p.deadline_date,
+                p.project_status,
+                p.posted_date,
+                c.company_name AS client_company,
+                u.full_name AS client_name
+            FROM dbo.PROJECTS p
+            LEFT JOIN dbo.CLIENTS c ON p.client_id = c.client_id
+            LEFT JOIN dbo.USERS u ON p.client_id = u.user_id
+            WHERE p.project_id = :project_id
+        ");
+        $projStmt->execute([':project_id' => $projectId]);
+        $project = $projStmt->fetch() ?: null;
+
+        $oneAccStmt = $conn->prepare("
+            SELECT TOP 1
+                pr.proposal_id,
+                pr.project_id,
+                pr.freelancer_id,
+                pr.bid_amount,
+                pr.delivery_days,
+                pr.proposal_status,
+                u.full_name AS freelancer_name
+            FROM dbo.PROPOSALS pr
+            LEFT JOIN dbo.USERS u ON pr.freelancer_id = u.user_id
+            WHERE pr.project_id = :project_id
+              AND UPPER(LTRIM(RTRIM(pr.proposal_status))) = 'ACCEPTED'
+            ORDER BY pr.proposal_id DESC
+        ");
+        $oneAccStmt->execute([':project_id' => $projectId]);
+        $acceptedProposal = $oneAccStmt->fetch() ?: null;
+
+        $progress = $allProgress[(string)$projectId] ?? null;
     }
 
-    // 8. Pick default project_id from accepted proposals or visible projects if none was passed
-    if ($project_id <= 0 && !empty($accepted_proposals)) {
-        $project_id = intval($accepted_proposals[0]['project_id']);
-    } elseif ($project_id <= 0 && !empty($projects)) {
-        $project_id = intval($projects[0]['project_id']);
-    }
-
-    // 9. Find the matching project record if the user is allowed to view it
-    $active_project = null;
-    foreach ($projects as $p) {
-        if (intval($p['project_id']) === $project_id) {
-            $active_project = $p;
-            break;
-        }
-    }
-
-    // 10. Find the ACCEPTED proposal for this active project, if any
-    $accepted_for_project = null;
-    foreach ($accepted_proposals as $ap) {
-        if (intval($ap['project_id']) === $project_id) {
-            $accepted_for_project = $ap;
-            break;
-        }
-    }
-
-    // 11. Read saved progress records from the local JSON store
-    $storeFile = __DIR__ . '/data/project_progress.json';
-    $allProgress = [];
-    if (file_exists($storeFile)) {
-        $decoded = json_decode(file_get_contents($storeFile), true);
-        if (is_array($decoded)) {
-            $allProgress = $decoded;
-        }
-    }
-
-    // 12. Filter progress map to only projects visible to the current role
-    $allowedProjectIds = array_map(fn($p) => intval($p['project_id']), $projects);
-    $scopedProgress = [];
-    foreach ($allProgress as $pidKey => $rec) {
-        if (in_array(intval($pidKey), $allowedProjectIds, true)) {
-            $scopedProgress[(string)$pidKey] = $rec;
-        }
-    }
-
-    $progress = ($active_project !== null && $accepted_for_project !== null)
-        ? ($scopedProgress[(string)$project_id] ?? null)
-        : null;
-
-    // 13. Clear buffer and return clean JSON response
     ob_clean();
     echo json_encode([
-        'session_role'        => $sessionRole,
-        'session_user_id'     => $sessionUserId,
-        'selected_project_id' => $project_id,
-        'project'             => $active_project,
-        'projects'            => $projects,
-        'accepted_proposal'   => $accepted_for_project,
-        'accepted_proposals'  => $accepted_proposals,
-        'progress'            => $progress,
-        'all_progress'        => $scopedProgress
+        'session_role'       => $sessionRole,
+        'session_user_id'    => $sessionUserId,
+        'freelancer_id'      => $freelancerIdFilter,
+        'freelancer_name'    => $freelancerName,
+        'project'            => $project,
+        'accepted_proposal'  => $acceptedProposal,
+        'accepted_proposals' => $acceptedProposals,
+        'my_proposals'       => $myProposals,
+        'progress'           => $progress,
+        'all_progress'       => $allProgress
     ]);
 } catch (Throwable $e) {
-    // 14. Return JSON error details if a database or file error happens
     ob_clean();
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);
