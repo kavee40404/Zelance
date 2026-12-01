@@ -12,7 +12,7 @@ CREATE TABLE USERS (
     email NVARCHAR(150) UNIQUE NOT NULL,
     password_hash NVARCHAR(255) NOT NULL,
     role NVARCHAR(20) NOT NULL CHECK (role IN ('CLIENT', 'FREELANCER', 'ADMIN')),
-    status NVARCHAR(20) DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'BLOCKED')),
+    status NVARCHAR(20) DEFAULT 'ACTIVE' CHECK (status IN ('PENDING', 'ACTIVE', 'BLOCKED')),
     created_at DATETIME2 DEFAULT SYSDATETIME()
 );
 
@@ -543,8 +543,6 @@ END;
 GO
 
 
--- View has to start from here since SQL reads top-to-bottom and Part C's tables must exist first - Kaveesha.
--- Shows each client's total spent, open project count, and total proposals received
 GO
 
 CREATE VIEW vw_client_expenditure_summary AS
@@ -562,3 +560,366 @@ GO
 
 
 -- SELECT * FROM vw_client_expenditure_summary;
+
+
+ 
+IF OBJECT_ID('dbo.ASSIGNMENTS', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ASSIGNMENTS (
+        assignment_id INT IDENTITY(1,1) PRIMARY KEY,
+        project_id INT NOT NULL UNIQUE
+            CONSTRAINT FK_ASSIGNMENTS_PROJECTS FOREIGN KEY REFERENCES dbo.PROJECTS(project_id),
+        freelancer_id INT NOT NULL
+            CONSTRAINT FK_ASSIGNMENTS_FREELANCERS FOREIGN KEY REFERENCES dbo.FREELANCERS(freelancer_id),
+        agreed_amount DECIMAL(10,2) NOT NULL
+            CONSTRAINT CK_ASSIGNMENTS_AMOUNT CHECK (agreed_amount >= 10.00),
+        start_date DATE NOT NULL,
+        end_date DATE NULL,
+        contract_status NVARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+            CONSTRAINT CK_ASSIGNMENTS_STATUS CHECK (contract_status IN ('ACTIVE', 'COMPLETED', 'DISPUTED'))
+    );
+END
+GO
+
+
+CREATE TRIGGER dbo.trg_proposal_accepted_update_project
+ON dbo.PROPOSALS
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    
+    IF UPDATE(proposal_status) AND EXISTS (SELECT 1 FROM inserted WHERE proposal_status = 'ACCEPTED')
+    BEGIN
+        
+        UPDATE p
+        SET p.project_status = 'IN_PROGRESS'
+        FROM dbo.PROJECTS p
+        INNER JOIN inserted i ON p.project_id = i.project_id
+        WHERE i.proposal_status = 'ACCEPTED';
+
+        
+        UPDATE pr
+        SET pr.proposal_status = 'REJECTED'
+        FROM dbo.PROPOSALS pr
+        INNER JOIN inserted i ON pr.project_id = i.project_id
+        WHERE i.proposal_status = 'ACCEPTED'
+          AND pr.proposal_id <> i.proposal_id
+          AND pr.proposal_status = 'PENDING';
+
+        
+        INSERT INTO dbo.ASSIGNMENTS (project_id, freelancer_id, agreed_amount, start_date, contract_status)
+        SELECT
+            i.project_id,
+            i.freelancer_id,
+            i.bid_amount,
+            CAST(GETDATE() AS DATE),
+            'ACTIVE'
+        FROM inserted i
+        WHERE i.proposal_status = 'ACCEPTED'
+          AND NOT EXISTS (
+              SELECT 1 FROM dbo.ASSIGNMENTS a WHERE a.project_id = i.project_id
+          );
+    END
+END;
+GO
+
+USE ZelanceDB;
+GO
+
+CREATE TABLE dbo.PAYMENTS
+(
+    payment_id INT IDENTITY(1,1) PRIMARY KEY,
+    assignment_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    platform_fee DECIMAL(10,2) NOT NULL,
+    payment_method NVARCHAR(30) NOT NULL,
+    payment_status NVARCHAR(20) DEFAULT 'PENDING',
+    payment_date DATETIME2 DEFAULT SYSDATETIME(),
+
+    FOREIGN KEY (assignment_id)
+        REFERENCES dbo.ASSIGNMENTS(assignment_id),
+
+    CHECK (amount >= 0),
+    CHECK (platform_fee >= 0)
+);
+
+USE ZelanceDB;
+GO
+
+CREATE TABLE dbo.REVIEWS
+(
+    review_id INT IDENTITY(1,1) PRIMARY KEY,
+    assignment_id INT NOT NULL,
+    reviewer_id INT NOT NULL,
+    reviewee_id INT NOT NULL,
+    rating INT NOT NULL,
+    comment NVARCHAR(500),
+
+    review_date DATETIME2 DEFAULT SYSDATETIME(),
+
+    FOREIGN KEY (assignment_id)
+        REFERENCES dbo.ASSIGNMENTS(assignment_id),
+
+    FOREIGN KEY (reviewer_id)
+        REFERENCES dbo.USERS(user_id),
+
+    FOREIGN KEY (reviewee_id)
+        REFERENCES dbo.USERS(user_id),
+
+    CHECK (rating BETWEEN 1 AND 5)
+);
+GO
+
+INSERT INTO dbo.ASSIGNMENTS
+(project_id, freelancer_id, agreed_amount, start_date, end_date, contract_status)
+VALUES
+(1,  11, 3200.00, '2026-11-10', '2026-11-24', 'COMPLETED'),
+(2,  12, 1700.00, '2026-11-11', '2026-11-25', 'COMPLETED'),
+(3,  13, 900.00,  '2026-11-12', NULL,         'ACTIVE'),
+(4,  14, 1050.00, '2026-11-13', '2026-11-26', 'COMPLETED'),
+(5,  15, 1200.00, '2026-11-14', NULL,         'ACTIVE'),
+(6,  16, 2300.00, '2026-11-15', '2026-11-27', 'COMPLETED'),
+(7,  18, 2800.00, '2026-11-16', '2026-11-28', 'COMPLETED'),
+(8,  16, 1450.00, '2026-11-17', NULL,         'ACTIVE'),
+(9,  20, 1050.00, '2026-11-18', '2026-11-29', 'COMPLETED'),
+(10, 17, 950.00,  '2026-11-19', NULL,         'ACTIVE');
+GO
+
+INSERT INTO dbo.PAYMENTS
+(assignment_id, amount, platform_fee, payment_method, payment_status)
+VALUES
+(1, 3200, 160, 'CARD', 'COMPLETED'),
+(2, 1700, 85, 'BANK', 'COMPLETED'),
+(3, 900, 45, 'CARD', 'PENDING'),
+(4, 1050, 52.50, 'BANK', 'COMPLETED'),
+(5, 1200, 60, 'CARD', 'PENDING'),
+(6, 2300, 115, 'BANK', 'COMPLETED'),
+(7, 2800, 140, 'CARD', 'COMPLETED'),
+(8, 1450, 72.50, 'BANK', 'PENDING'),
+(9, 1050, 52.50, 'CARD', 'COMPLETED'),
+(10, 950, 47.50, 'BANK', 'PENDING');
+GO
+
+INSERT INTO dbo.REVIEWS
+(assignment_id, reviewer_id, reviewee_id, rating, comment)
+VALUES
+(1, 1, 11, 5, 'Excellent work'),
+(2, 2, 12, 4, 'Good service'),
+(3, 3, 13, 5, 'Great experience'),
+(4, 4, 14, 4, 'Good quality'),
+(5, 5, 15, 5, 'Very professional'),
+(6, 6, 16, 4, 'Completed well'),
+(7, 7, 18, 5, 'Excellent results'),
+(8, 8, 16, 4, 'Good work'),
+(9, 9, 20, 5, 'Highly recommended'),
+(10, 10, 17, 4, 'Satisfied with work');
+GO
+
+-- =============================================
+-- PART D: TRIGGER, PROCEDURE & VIEW (Chamod)
+-- =============================================
+
+CREATE TRIGGER dbo.trg_payment_update_balance
+ON dbo.PAYMENTS
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF UPDATE(payment_status)
+    BEGIN
+        -- Add paid amount to freelancer total_earned when status becomes COMPLETED
+        UPDATE f
+        SET f.total_earned = f.total_earned + t.paid_amount
+        FROM dbo.FREELANCERS f
+        INNER JOIN (
+            SELECT a.freelancer_id, SUM(i.amount) AS paid_amount
+            FROM inserted i
+            INNER JOIN deleted d ON i.payment_id = d.payment_id
+            INNER JOIN dbo.ASSIGNMENTS a ON i.assignment_id = a.assignment_id
+            WHERE i.payment_status = 'COMPLETED'
+              AND ISNULL(d.payment_status, '') <> 'COMPLETED'
+            GROUP BY a.freelancer_id
+        ) t ON f.freelancer_id = t.freelancer_id;
+
+        -- Add (amount + platform_fee) to client total_spent when status becomes COMPLETED
+        UPDATE c
+        SET c.total_spent = c.total_spent + t.total_charge
+        FROM dbo.CLIENTS c
+        INNER JOIN (
+            SELECT p.client_id, SUM(i.amount + i.platform_fee) AS total_charge
+            FROM inserted i
+            INNER JOIN deleted d ON i.payment_id = d.payment_id
+            INNER JOIN dbo.ASSIGNMENTS a ON i.assignment_id = a.assignment_id
+            INNER JOIN dbo.PROJECTS p ON a.project_id = p.project_id
+            WHERE i.payment_status = 'COMPLETED'
+              AND ISNULL(d.payment_status, '') <> 'COMPLETED'
+            GROUP BY p.client_id
+        ) t ON c.client_id = t.client_id;
+    END
+END;
+GO
+
+CREATE PROCEDURE dbo.sp_generate_revenue_report
+    @start_date DATE,
+    @end_date   DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        p.ai_area,
+        COUNT(pay.payment_id) AS total_payments,
+        SUM(pay.amount) AS total_volume,
+        SUM(pay.platform_fee) AS platform_fee_income,
+        SUM(pay.amount + pay.platform_fee) AS total_collected
+    FROM dbo.PAYMENTS pay
+    INNER JOIN dbo.ASSIGNMENTS a ON pay.assignment_id = a.assignment_id
+    INNER JOIN dbo.PROJECTS p ON a.project_id = p.project_id
+    WHERE pay.payment_status = 'COMPLETED'
+      AND CAST(pay.payment_date AS DATE) BETWEEN @start_date AND @end_date
+    GROUP BY p.ai_area
+    ORDER BY platform_fee_income DESC;
+END;
+GO
+
+CREATE VIEW dbo.vw_freelancer_project_summary AS
+SELECT
+    f.freelancer_id,
+    u.full_name AS freelancer_name,
+    f.headline,
+    COUNT(DISTINCT CASE WHEN a.contract_status = 'ACTIVE' THEN a.assignment_id END) AS active_projects,
+    COUNT(DISTINCT CASE WHEN a.contract_status = 'COMPLETED' THEN a.assignment_id END) AS completed_projects,
+    CAST(AVG(CAST(r.rating AS DECIMAL(4,2))) AS DECIMAL(4,2)) AS avg_rating,
+    f.total_earned
+FROM dbo.FREELANCERS f
+INNER JOIN dbo.USERS u ON f.freelancer_id = u.user_id
+LEFT JOIN dbo.ASSIGNMENTS a ON f.freelancer_id = a.freelancer_id
+LEFT JOIN dbo.REVIEWS r ON f.freelancer_id = r.reviewee_id
+GROUP BY f.freelancer_id, u.full_name, f.headline, f.total_earned;
+GO
+
+
+-- =================================================
+-- PART B Freelancer average rating & skill-matching
+-- =================================================
+
+
+USE ZelanceDB;
+GO
+
+CREATE OR ALTER FUNCTION dbo.fn_calculate_freelancer_avg_rating
+(
+    @freelancer_id INT
+)
+RETURNS DECIMAL(3,2)
+AS
+BEGIN
+    DECLARE @avg_rating DECIMAL(3,2);
+
+    SELECT
+        @avg_rating = CAST(
+            AVG(CAST(rating AS DECIMAL(3,2)))
+            AS DECIMAL(3,2)
+        )
+    FROM dbo.REVIEWS
+    WHERE reviewee_id = @freelancer_id;
+
+    RETURN @avg_rating;
+END;
+GO
+
+
+
+USE ZelanceDB;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_match_freelancers_by_skills
+    @project_id INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    ;WITH RequiredSkills AS
+    (
+        SELECT DISTINCT skill_id
+        FROM dbo.PROJECT_REQUIREMENTS
+        WHERE project_id = @project_id
+    ),
+    TotalRequired AS
+    (
+        SELECT COUNT(*) AS total_required_skills
+        FROM RequiredSkills
+    ),
+    FreelancerMatches AS
+    (
+        SELECT
+            f.freelancer_id,
+            f.headline,
+            f.location,
+            f.hourly_rate,
+            COUNT(DISTINCT rs.skill_id) AS matched_skills
+        FROM dbo.FREELANCERS f
+        INNER JOIN dbo.FREELANCER_SKILLS fs
+            ON f.freelancer_id = fs.freelancer_id
+        INNER JOIN RequiredSkills rs
+            ON fs.skill_id = rs.skill_id
+        GROUP BY
+            f.freelancer_id,
+            f.headline,
+            f.location,
+            f.hourly_rate
+    )
+    SELECT TOP 10
+        fm.freelancer_id,
+        fm.headline,
+        fm.location,
+        fm.hourly_rate,
+        fm.matched_skills,
+        tr.total_required_skills,
+        CAST(
+            fm.matched_skills * 100.0 /
+            NULLIF(tr.total_required_skills, 0)
+            AS DECIMAL(5,2)
+        ) AS match_percentage
+    FROM FreelancerMatches fm
+    CROSS JOIN TotalRequired tr
+    ORDER BY
+        fm.matched_skills DESC,
+        match_percentage DESC;
+END;
+GO
+
+
+USE ZelanceDB;
+GO
+
+ALTER TABLE dbo.FREELANCERS
+ADD
+    engagement_type NVARCHAR(50) NULL,
+    minimum_budget DECIMAL(10,2) NULL;
+GO
+
+USE ZelanceDB;
+GO
+
+IF OBJECT_ID('dbo.PROJECT_PROGRESS', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.PROJECT_PROGRESS
+    (
+        progress_id INT IDENTITY(1,1) PRIMARY KEY,
+        project_id INT NOT NULL UNIQUE
+            CONSTRAINT FK_PROGRESS_PROJECTS FOREIGN KEY REFERENCES dbo.PROJECTS(project_id),
+        proposal_id INT NULL,
+        freelancer_id INT NULL
+            CONSTRAINT FK_PROGRESS_FREELANCERS FOREIGN KEY REFERENCES dbo.FREELANCERS(freelancer_id),
+        progress_percent INT NOT NULL DEFAULT 0
+            CONSTRAINT CK_PROGRESS_PCT CHECK (progress_percent BETWEEN 0 AND 100),
+        progress_notes NVARCHAR(MAX) NOT NULL,
+        deliverable_url NVARCHAR(500) NULL,
+        updated_at DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+    );
+END
+GO

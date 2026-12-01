@@ -23,39 +23,50 @@
     <p class="subtext">These skills match your profile with client project advertisements.</p>
 
     <!-- Connecting database here: This form inserts records into the FREELANCER_SKILLS bridge table referencing the selected skill_id values from the AI_SKILLS table. -->
-    <form method="post" action="13_Freelancer_Dashboard.html">
-      <div class="skill-grid">
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="1" checked> Generative AI &amp; Large Language Models
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="2" checked> Fine-Tuning &amp; Model Adaptation
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="3" checked> PyTorch &amp; Deep Learning Frameworks
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="4" checked> Transformers &amp; Foundation Models
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="5" checked> FastAPI &amp; Model Serving APIs
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="6" checked> Computer Vision &amp; Image Processing
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="7"> Natural Language Processing
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="8"> Predictive Modeling &amp; Data Science
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="9"> Docker &amp; Cloud Deployment
-        </label>
-        <label class="skill-checkbox-pill">
-          <input type="checkbox" name="skills" value="10"> Retrieval-Augmented Generation
-        </label>
-      </div>
+    <form method="post" action="../backend/save_freelancer_skills.php">
+      
+<div class="skill-grid">
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="1"> scikit-learn
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="2"> XGBoost
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="3"> PyTorch
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="4"> TensorFlow
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="5"> Hugging Face Transformers
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="6"> spaCy
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="7"> YOLOv8
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="8"> OpenCV
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="9"> QLoRA Fine-Tuning
+  </label>
+
+  <label class="skill-checkbox-pill">
+    <input type="checkbox" name="skills[]" value="10"> Pandas &amp; NumPy
+  </label>
+</div>
+
 
       <button type="submit" class="btn-next mt-20">
         Save Skills &amp; Open Freelancer Dashboard <span>&rarr;</span>

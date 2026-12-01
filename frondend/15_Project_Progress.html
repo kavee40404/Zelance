@@ -1,105 +1,443 @@
+
 <!DOCTYPE html>
 <html lang="en">
-<!--
-  Page: 15_Project_Progress.html
-  Part: Part C (Client side)
-  Purpose: Project milestone tracking and delivery status updates for active contracts.
-  Database tables: PROJECTS
--->
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zelance - Project Progress &amp; Milestones</title>
+  <title>Zelance - Project Progress</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
 </head>
+
 <body>
 
-  <!-- Top Navigation Bar -->
+  <!-- 1. Top navigation bar with role-aware links and corner profile badge -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
       <span class="brand-title">Zelance</span>
     </a>
-    <nav class="nav-links">
-      <a href="13_Freelancer_Dashboard.html" class="nav-link">Dashboard</a>
-      <a href="14_Freelancer_Browse_Projects.html" class="nav-link">Browse Projects</a>
+
+    <nav class="nav-links" id="progress-nav-links">
+      <a href="11_Client_Post_Project.html" class="nav-link" id="nav-post-project">+ Post Project</a>
+      <a href="12_Client_Review_Proposals.html" class="nav-link" id="nav-my-projects">My Projects</a>
+      <a href="14_Freelancer_Browse_Projects.html" class="nav-link" id="nav-browse-projects" style="display:none;">Available Projects</a>
       <a href="15_Project_Progress.html" class="nav-link active">Project Progress</a>
-      <a href="10_Client_Profile.html" class="nav-link">Profile</a>
+      <a href="10_Client_Profile.php" class="nav-link" id="nav-client-profile">Profile</a>
+
       <div class="user-pill">
-        <div class="user-avatar-circle">KF</div>
-        <span>Kaveesha Fernando</span>
+        <div class="user-avatar-circle" id="user-corner-avatar">ZL</div>
+        <span id="user-corner-name">Zelance Workspace</span>
       </div>
+
       <a href="02_Login_Role.html" class="nav-link">Log Out</a>
     </nav>
   </header>
 
-  <!-- Main Content Stage -->
-  <main class="stage-container">
-    <div class="page-header-row">
-      <p class="section-eyebrow">Active Contract &bull; Milestone Delivery</p>
-      <h1 class="page-title">Project Progress: Fine-tune Llama 3 (70B)</h1>
-      <p class="page-subtext">Track development milestones, submit technical deliverables, and confirm review approvals.</p>
+  <!-- 2. Main container showing role-scoped ongoing projects and per-project progress controls -->
+  <main class="stage-container" id="progress-main-container">
+    <div class="mb-20" id="back-link-row">
+      <a href="12_Client_Review_Proposals.html" class="nav-link" id="back-link">← Back to My Posted Projects</a>
     </div>
 
-    <!-- Connecting database here: This page updates project status and milestone delivery notes in the PROJECTS table for project_id = 1. -->
-
-    <div class="post-layout-grid">
-      <!-- Status Update Form Card -->
-      <div class="form-card">
-        <h2 class="title card-title-sm">Update Delivery Progress</h2>
-
-        <form method="post" action="19_Leave_Review.html">
-          <input type="hidden" name="project_id" value="1">
-
-          <div class="form-group">
-            <label class="label">Contract Status</label>
-            <div class="input-box">
-              <select name="status">
-                <option value="IN_PROGRESS">In Progress - Milestone 2 of 3</option>
-                <option value="UNDER_REVIEW">Submitted - Under Client Review</option>
-                <option value="COMPLETED" selected>Completed - Deliverables Accepted</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label">Delivery Progress Notes</label>
-            <div class="textarea-box">
-              <textarea name="delivery_notes" rows="4">Model quantization complete using 4-bit NF4 with PEFT LoRA adapters. Inference benchmark achieved 245ms average response time on NVIDIA A100. Docker image published to registry.</textarea>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label">Artifact / Repository Link</label>
-            <div class="input-box">
-              <input type="url" name="artifact_url" value="https://github.com/zelance-deliveries/llama3-70b-legal">
-            </div>
-          </div>
-
-          <button type="submit" class="btn-terracotta mt-20 w-full">
-            Submit Milestone &amp; Proceed to Review <span>&rarr;</span>
-          </button>
-        </form>
+    <section class="mb-20">
+      <div id="project-progress-view">
+        <p class="subtext"><strong>Loading project progress...</strong></p>
       </div>
-
-      <!-- Contract Summary Aside -->
-      <aside class="sidebar-wrapper">
-        <div class="info-card">
-          <h3 class="info-card-title">Contract Overview</h3>
-          <p class="info-card-p"><strong>Client:</strong> NeuralCloud Enterprise Inc.</p>
-          <p class="info-card-p"><strong>Specialist:</strong> Kaveesha Fernando</p>
-          <p class="info-card-p"><strong>Funded Amount:</strong> LKR 3,200.00 (Escrow Protected)</p>
-          <div class="guarantee-box">
-            <div class="guarantee-title">Escrow Status: Funded</div>
-            <p class="info-card-p">Funds are held in secure platform escrow and will be released upon milestone sign-off.</p>
-          </div>
-        </div>
-      </aside>
-    </div>
+    </section>
   </main>
+
+  <script>
+    // 1. Safely escape text before inserting into HTML
+    function escapeHtml(value) {
+      const amp = String.fromCharCode(38);
+      const lt = String.fromCharCode(60);
+      const gt = String.fromCharCode(62);
+      const dq = String.fromCharCode(34);
+      const sq = String.fromCharCode(39);
+
+      return String(value ?? '')
+        .replaceAll(amp, amp + 'amp;')
+        .replaceAll(lt, amp + 'lt;')
+        .replaceAll(gt, amp + 'gt;')
+        .replaceAll(dq, amp + 'quot;')
+        .replaceAll(sq, amp + '#39;');
+    }
+
+    // 2. Update top-right corner badge and navigation links based on active role
+    function applyRoleChrome(role, userId, fallbackName, fallbackCompany) {
+      const cleanRole = String(role || '').toUpperCase();
+      const postLink = document.getElementById('nav-post-project');
+      const projectsLink = document.getElementById('nav-my-projects');
+      const browseLink = document.getElementById('nav-browse-projects');
+      const profileLink = document.getElementById('nav-client-profile');
+      const backLink = document.getElementById('back-link');
+
+      if (cleanRole === 'FREELANCER') {
+        postLink.style.display = 'none';
+        projectsLink.style.display = 'none';
+        profileLink.style.display = 'none';
+        browseLink.style.display = '';
+        backLink.href = '14_Freelancer_Browse_Projects.html';
+        backLink.textContent = '← Back to Available Projects';
+      } else {
+        postLink.style.display = '';
+        projectsLink.style.display = '';
+        profileLink.style.display = '';
+        browseLink.style.display = 'none';
+        backLink.href = '12_Client_Review_Proposals.html';
+        backLink.textContent = '← Back to My Posted Projects';
+      }
+
+      const displayLabel = fallbackName
+        ? (fallbackCompany ? `${fallbackName} (${fallbackCompany})` : fallbackName)
+        : (fallbackCompany || (cleanRole === 'FREELANCER' ? 'Freelancer Workspace' : 'Client Workspace'));
+
+      const initials = String(fallbackName || fallbackCompany || cleanRole || 'ZL')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0].toUpperCase())
+        .join('') || 'ZL';
+
+      document.getElementById('user-corner-avatar').textContent = initials;
+      document.getElementById('user-corner-name').textContent = displayLabel;
+    }
+
+    // 3. Submit progress for a specific project card by project_id
+    async function submitProjectProgressCard(formEl, projectId, proposalId, freelancerId) {
+      const statusEl = document.getElementById(`progress-save-status-${projectId}`);
+      const pctInput = document.getElementById(`progress-percent-${projectId}`);
+      const notesInput = document.getElementById(`progress-notes-${projectId}`);
+      const urlInput = document.getElementById(`deliverable-url-${projectId}`);
+
+      const pct = Math.max(0, Math.min(100, Number(pctInput ? pctInput.value : 0)));
+      const notes = String(notesInput ? notesInput.value : '').trim();
+      const deliverableUrl = String(urlInput ? urlInput.value : '').trim();
+
+      if (!notes) {
+        if (statusEl) statusEl.innerHTML = '<strong>Please enter milestone & progress notes before saving.</strong>';
+        return;
+      }
+
+      if (statusEl) statusEl.innerHTML = '<strong>Saving progress for this project...</strong>';
+
+      const fd = new FormData();
+      fd.set('project_id', String(projectId));
+      fd.set('proposal_id', String(proposalId));
+      if (Number(freelancerId) > 0) {
+        fd.set('freelancer_id', String(freelancerId));
+      }
+      fd.set('progress_percent', String(pct));
+      fd.set('progress_notes', notes);
+      fd.set('deliverable_url', deliverableUrl);
+
+      try {
+        const res = await fetch('../backend/save_project_progress.php', {
+          method: 'POST',
+          body: fd
+        });
+        const result = await res.json();
+
+        if (result.error) {
+          if (statusEl) statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(result.error)}`;
+          return;
+        }
+
+        if (statusEl) {
+          statusEl.innerHTML = pct >= 100
+            ? '<strong>100% Progress Saved!</strong> Marked complete and visible to your client.'
+            : `<strong>Progress Saved (${pct}%)!</strong> Updated for your client.`;
+        }
+
+        await loadProjectProgress(true);
+      } catch (err) {
+        if (statusEl) statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(err.message)}`;
+      }
+    }
+
+    // 4. Render one project card for the freelancer with company/client name and per-project controls
+    function renderFreelancerProjectCard(ap, progressRec, isHighlighted) {
+      const pid = Number(ap.project_id);
+      const propId = Number(ap.proposal_id);
+      const fid = Number(ap.freelancer_id);
+      const pct = progressRec ? Number(progressRec.progress_percent || 0) : 0;
+      const notes = progressRec ? (progressRec.progress_notes || '') : '';
+      const delivUrl = progressRec ? (progressRec.deliverable_url || '') : '';
+      const updatedAt = progressRec ? (progressRec.updated_at || '') : '';
+      const bidText = ap.bid_amount !== undefined && ap.bid_amount !== null
+        ? `LKR ${Number(ap.bid_amount).toFixed(2)}`
+        : `LKR ${Number(ap.budget || 0).toFixed(2)}`;
+
+      const companyVal = String(ap.client_company || '').trim();
+      const contactVal = String(ap.client_name || '').trim();
+      const clientLabel = companyVal && contactVal
+        ? `${escapeHtml(companyVal)} (${escapeHtml(contactVal)})`
+        : escapeHtml(companyVal || contactVal || 'Client Organization');
+
+      return `
+        <div class="card-box mb-20 ${isHighlighted ? 'proposal-card-top' : ''}" id="ongoing-project-card-${pid}">
+          <div class="proposal-header">
+            <div>
+              <p class="section-eyebrow">Approved Proposal #${propId} • Project #${pid} • ${escapeHtml(ap.ai_area || 'AI Project')}</p>
+              <h2 class="title card-title-sm mt-6">${escapeHtml(ap.project_title || ('Project #' + pid))}</h2>
+              <p class="subtext mt-6">
+                Client: <strong>${clientLabel}</strong> • Agreed Bid: <strong>${bidText}</strong> • Delivery: <strong>${escapeHtml(ap.delivery_days || 'TBD')} Days</strong> • Project Status: <strong>${escapeHtml(ap.project_status || 'IN_PROGRESS')}</strong>
+                ${updatedAt ? ` • Last Updated: <strong>${escapeHtml(updatedAt)}</strong>` : ''}
+              </p>
+            </div>
+
+            <div>
+              <div class="page-title price-highlight" id="current-pct-badge-${pid}">${pct}%</div>
+              <p class="subtext">${pct >= 100 ? 'Completed (100%)' : 'Ongoing Progress'}</p>
+            </div>
+          </div>
+
+          <form class="mt-20" onsubmit="event.preventDefault(); submitProjectProgressCard(this, ${pid}, ${propId}, ${fid});">
+            <div class="form-group">
+              <label class="label" for="progress-percent-${pid}">Completion Percentage (0% – 100%)</label>
+              <div class="input-box">
+                <input
+                  type="number"
+                  id="progress-percent-${pid}"
+                  name="progress_percent"
+                  min="0"
+                  max="100"
+                  value="${pct}"
+                  required
+                >
+              </div>
+            </div>
+
+            <div class="form-group mt-12">
+              <label class="label" for="progress-notes-${pid}">Milestone & Progress Notes (Project #${pid})</label>
+              <div class="textarea-box">
+                <textarea
+                  id="progress-notes-${pid}"
+                  name="progress_notes"
+                  rows="3"
+                  required
+                  placeholder="Write your progress update for this specific project..."
+                >${escapeHtml(notes)}</textarea>
+              </div>
+            </div>
+
+            <div class="form-group mt-12">
+              <label class="label" for="deliverable-url-${pid}">Deliverable / Repository Link (Optional)</label>
+              <div class="input-box">
+                <input
+                  type="text"
+                  id="deliverable-url-${pid}"
+                  name="deliverable_url"
+                  value="${escapeHtml(delivUrl)}"
+                  placeholder="https://..."
+                >
+              </div>
+            </div>
+
+            <button type="submit" class="btn-terracotta mt-20">
+              Save Progress for Project #${pid} <span>→</span>
+            </button>
+
+            <p id="progress-save-status-${pid}" class="subtext mt-12"></p>
+          </form>
+        </div>
+      `;
+    }
+
+    // 5. Load project details, accepted proposals, and saved progress for the current role
+    async function loadProjectProgress(isRefresh = false) {
+      const container = document.getElementById('project-progress-view');
+      const params = new URLSearchParams(window.location.search);
+      const requestedId = Number(params.get('project_id') || 0);
+      const queryRole = String(params.get('role') || '').toUpperCase();
+      const queryFreelancerId = Number(params.get('freelancer_id') || 0);
+
+      if (isRefresh && document.activeElement && document.activeElement.closest('#project-progress-view')) {
+        return;
+      }
+
+      let targetProjectId = requestedId;
+      let clientInfo = { name: '', company: '' };
+
+      try {
+        const clientRes = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
+        const clientData = await clientRes.json();
+
+        if (!clientData.error) {
+          clientInfo.name = clientData.client_name || '';
+          clientInfo.company = clientData.company_name || '';
+
+          if (String(clientData.session_role || '').toUpperCase() === 'CLIENT') {
+            const ownedProjects = clientData.projects || [];
+            if (targetProjectId <= 0 && ownedProjects.length > 0) {
+              targetProjectId = Number(ownedProjects[0].project_id);
+            } else if (targetProjectId > 0 && ownedProjects.length > 0) {
+              const belongsToClient = ownedProjects.some(p => Number(p.project_id) === targetProjectId);
+              if (!belongsToClient) {
+                targetProjectId = Number(ownedProjects[0].project_id);
+              }
+            }
+          }
+        }
+      } catch (e) {
+        // Continue to progress endpoint
+      }
+
+      const fidQuery = queryFreelancerId > 0 ? `&freelancer_id=${encodeURIComponent(queryFreelancerId)}` : '';
+      const url = targetProjectId > 0
+        ? `../backend/load_project_progress.php?project_id=${encodeURIComponent(targetProjectId)}${fidQuery}`
+        : `../backend/load_project_progress.php${queryFreelancerId > 0 ? `?freelancer_id=${encodeURIComponent(queryFreelancerId)}` : ''}`;
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+
+        if (data.error) {
+          container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error: ${escapeHtml(data.error)}</p></div>`;
+          return;
+        }
+
+        const sessionRole = String(data.session_role || '').toUpperCase();
+        const sessionUserId = Number(data.session_user_id || 0);
+        const effectiveRole = sessionRole || queryRole;
+
+        if (effectiveRole === 'FREELANCER') {
+          applyRoleChrome('FREELANCER', sessionUserId || queryFreelancerId, data.freelancer_name || '', '');
+        } else {
+          applyRoleChrome('CLIENT', sessionUserId, clientInfo.name, clientInfo.company);
+        }
+
+        // 6. Freelancer view: list ALL ongoing (ACCEPTED) projects for this freelancer so they can update project by project
+        if (effectiveRole === 'FREELANCER') {
+          const activeFid = sessionUserId > 0 ? sessionUserId : queryFreelancerId;
+          const allAccepted = Array.isArray(data.accepted_proposals) ? data.accepted_proposals : [];
+          const allProgMap = data.all_progress || {};
+
+          const myOngoing = allAccepted.filter(ap =>
+            !activeFid || Number(ap.freelancer_id) === Number(activeFid)
+          );
+
+          if (!myOngoing.length) {
+            container.innerHTML = `
+              <div class="card-box mb-20">
+                <p class="section-eyebrow">Approval Required</p>
+                <h1 class="title card-title-sm mt-6">No Ongoing Approved Projects Yet</h1>
+                <p class="subtext proposal-body">Once a client accepts one of your proposals, that project will appear here so you can start working and update progress project by project until 100%.</p>
+                <div class="mt-20">
+                  <a href="14_Freelancer_Browse_Projects.html" class="btn-accept">Browse Available Projects →</a>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          container.innerHTML = `
+            <div class="page-header-row">
+              <p class="section-eyebrow">Freelancer Workspace • Ongoing Approved Projects (${myOngoing.length})</p>
+              <h1 class="page-title">My Ongoing Projects Progress</h1>
+              <p class="page-subtext">You have been approved by clients for these projects. Update each project's completion percentage, notes, and deliverable link project by project until 100%.</p>
+            </div>
+            ${myOngoing.map(ap => {
+              const pid = Number(ap.project_id);
+              const progRec = allProgMap[String(pid)] || null;
+              const isHighlighted = requestedId > 0 && pid === requestedId;
+              return renderFreelancerProjectCard(ap, progRec, isHighlighted);
+            }).join('')}
+          `;
+          return;
+        }
+
+        // 7. Client / read-only view for the selected project
+        const project = data.project;
+        const accepted = data.accepted_proposal;
+        const progress = data.progress;
+
+        if (!project) {
+          container.innerHTML = `
+            <div class="card-box mb-20">
+              <h1 class="title card-title-sm">No Active Project Selected</h1>
+              <p class="subtext proposal-body">Select a project from My Posted Projects to view its progress.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const budgetDisplay = `LKR ${Number(project.budget || 0).toFixed(2)}`;
+        const bidDisplay = accepted && accepted.bid_amount !== undefined
+          ? ` • Agreed Bid: <strong>LKR ${Number(accepted.bid_amount).toFixed(2)}</strong>`
+          : '';
+        const assignedName = accepted
+          ? escapeHtml(accepted.freelancer_name || 'Assigned Freelancer')
+          : '';
+
+        const headerHtml = `
+          <div class="page-header-row">
+            <div class="proposal-header">
+              <div>
+                <p class="section-eyebrow">Project #${Number(project.project_id)} • ${escapeHtml(project.ai_area)} • ${escapeHtml(project.project_status)}</p>
+                <h1 class="page-title">${escapeHtml(project.project_title)}</h1>
+                <p class="page-subtext">${accepted
+                  ? `Assigned Freelancer: <strong>${assignedName}</strong> (Proposal #${Number(accepted.proposal_id)})${bidDisplay}`
+                  : `Budget: <strong>${budgetDisplay}</strong> • Waiting for a proposal to be accepted.`}</p>
+              </div>
+
+              <div>
+                <div class="page-title price-highlight">${progress ? Number(progress.progress_percent) + '%' : 'Pending'}</div>
+                <p class="subtext">Progress Status</p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (!progress) {
+          container.innerHTML = `
+            ${headerHtml}
+            <div class="card-box mb-20">
+              <p class="section-eyebrow">Status: Pending Freelancer Submission</p>
+              <h2 class="title card-title-sm">Project Progress: Pending</h2>
+              <p class="subtext proposal-body">${accepted
+                ? 'The freelancer has been notified of proposal acceptance. Once the freelancer submits updates for this project, they will appear here live.'
+                : 'Accept a freelancer proposal first so the freelancer can start working and submitting progress updates.'}</p>
+            </div>
+          `;
+          return;
+        }
+
+        const submitterName = escapeHtml(progress.freelancer_name || (accepted && accepted.freelancer_name) || 'Assigned Freelancer');
+
+        container.innerHTML = `
+          ${headerHtml}
+          <div class="card-box mb-20 proposal-card-top">
+            <div class="proposal-header">
+              <div>
+                <p class="section-eyebrow">Submitted by ${submitterName} • Updated: ${escapeHtml(progress.updated_at)}</p>
+                <h2 class="title card-title-sm">Project Progress: ${Number(progress.progress_percent)}% Complete</h2>
+              </div>
+            </div>
+
+            <p class="subtext proposal-body">${escapeHtml(progress.progress_notes)}</p>
+
+            ${progress.deliverable_url
+              ? `<p class="subtext mt-20"><strong>Deliverable:</strong> <a href="${escapeHtml(progress.deliverable_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(progress.deliverable_url)}</a></p>`
+              : ''
+            }
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading progress: ${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    // 6. Load on open and refresh every 6 seconds
+    loadProjectProgress(false);
+    setInterval(() => loadProjectProgress(true), 6000);
+  </script>
 
 </body>
 </html>
+

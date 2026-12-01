@@ -1,104 +1,230 @@
 <!DOCTYPE html>
 <html lang="en">
-<!--
-  Page: 12_Client_Review_Proposals.html
-  Part: Part C (Client side)
-  Purpose: Interface for clients to review received proposals and accept bids for funding.
-  Database tables: PROPOSALS, PROJECTS
--->
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zelance - Review Incoming Proposals</title>
+  <title>Zelance - My Posted Projects</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
+  <style>
+    /* Status tags for Available Proposals vs Locked Project */
+    .client-status-tag {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .client-status-tag.is-available {
+      background: #fff7ed;
+      color: #9a3412;
+      border: 1px solid #fdba74;
+    }
+
+    .client-status-tag.is-locked {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+  </style>
 </head>
+
 <body>
 
-  <!-- Top Navigation Bar -->
+  <!-- 1. Top navigation bar with client links and corner profile badge -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
       <span class="brand-title">Zelance</span>
     </a>
+
     <nav class="nav-links">
       <a href="11_Client_Post_Project.html" class="nav-link">+ Post Project</a>
       <a href="12_Client_Review_Proposals.html" class="nav-link active">Review Proposals</a>
-      <a href="10_Client_Profile.html" class="nav-link">Profile</a>
+      <a href="10_Client_Profile.php" class="nav-link">Profile</a>
+
       <div class="user-pill">
-        <div class="user-avatar-circle">SJ</div>
-        <span>Dr. Sarah Jenkins</span>
+        <div class="user-avatar-circle" id="client-corner-avatar">CL</div>
+        <span id="client-corner-name">Client Workspace</span>
       </div>
+
       <a href="02_Login_Role.html" class="nav-link">Log Out</a>
     </nav>
   </header>
 
-  <!-- Main Content Stage -->
+  <!-- 2. Main container showing the active client's posted projects -->
   <main class="stage-container">
-    <div class="page-header-row">
-      <p class="section-eyebrow">Incoming Bids &bull; Candidate Proposals</p>
-      <h1 class="page-title">Fine-tune Llama 3 (70B) for Commercial Contracts</h1>
-      <p class="page-subtext">Original Budget: $3,500.00 &bull; 3 Proposals Submitted by AI Specialists</p>
-    </div>
-
-    <!-- Connecting database here: This page queries PROPOSALS joined with FREELANCERS where project_id = 1. Accepting a proposal updates status to ACCEPTED. -->
-
-    <!-- Proposal Card 1 (Top Candidate) -->
-    <div class="card-box mb-20 proposal-card-top">
-      <div class="proposal-header">
-        <div>
-          <h2 class="title card-title-sm">Kaveesha Fernando</h2>
-          <p class="subtext">Senior Machine Learning &amp; LLM Specialist &bull; Colombo, Sri Lanka</p>
-        </div>
-        <div>
-          <div class="page-title price-highlight">$3,200.00</div>
-          <p class="subtext">14 Days Delivery &bull; 3 Milestones</p>
-        </div>
+    <section class="mb-20">
+      <div class="page-header-row">
+        <p class="section-eyebrow">Client Workspace • My Posted Advertisements</p>
+        <h1 class="page-title">My Posted Projects</h1>
+        <p class="page-subtext">Showing only projects posted under your client account. Updates automatically every 8 seconds.</p>
       </div>
 
-      <p class="subtext proposal-body">
-        "I have deployed multiple production Llama 3 70B models with vLLM and flash-attention 2. I will implement a 4-bit NF4 quantization pipeline with PEFT and deliver a benchmarked Docker container with latency under 300ms."
-      </p>
-
-      <div class="proposal-actions">
-        <!-- Connecting database here: Accepting this proposal updates PROPOSALS.proposal_status to 'ACCEPTED'. This automatically fires trigger trg_proposal_accepted_update_project to set PROJECTS.project_status = 'IN_PROGRESS' and create a new contract in ASSIGNMENTS. -->
-        <form method="post" action="16_Payment.html">
-          <input type="hidden" name="proposal_id" value="101">
-          <input type="hidden" name="bid_amount" value="3200">
-          <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- Proposal Card 2 -->
-    <div class="card-box mb-20">
-      <div class="proposal-header">
-        <div>
-          <h2 class="title card-title-sm">Akash Maduranga</h2>
-          <p class="subtext">Senior MLOps &amp; Distributed Systems Engineer</p>
-        </div>
-        <div>
-          <div class="page-title price-regular">$3,400.00</div>
-          <p class="subtext">18 Days Delivery</p>
+      <div id="posted-projects-list">
+        <div class="card-box mb-20">
+          <p class="subtext"><strong>Loading projects...</strong></p>
         </div>
       </div>
-
-      <p class="subtext proposal-body">
-        "Full Kubeflow MLOps fine-tuning pipeline with automated evaluation tests on custom legal taxonomy."
-      </p>
-
-      <div class="proposal-actions">
-        <!-- Connecting database here: Accepting this proposal updates PROPOSALS.proposal_status to 'ACCEPTED'. This automatically fires trigger trg_proposal_accepted_update_project to set PROJECTS.project_status = 'IN_PROGRESS' and create a new contract in ASSIGNMENTS. -->
-        <form method="post" action="16_Payment.html">
-          <input type="hidden" name="proposal_id" value="102">
-          <input type="hidden" name="bid_amount" value="3400">
-          <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
-        </form>
-      </div>
-    </div>
+    </section>
   </main>
+
+  <script>
+    // 1. Store the last project snapshot so we only redraw when counts or statuses change
+    let lastProjectsSignature = '';
+
+    // 2. Safely escape text before inserting into HTML
+    function escapeHtml(value) {
+      const amp = String.fromCharCode(38);
+      const lt = amp + 'lt;';
+      const gt = amp + 'gt;';
+      const quot = amp + 'quot;';
+      const apos = amp + '#39;';
+
+      return String(value ?? '')
+        .replaceAll(amp, amp + 'amp;')
+        .replaceAll('<', lt)
+        .replaceAll('>', gt)
+        .replaceAll('"', quot)
+        .replaceAll("'", apos);
+    }
+
+    // 3. Format database date string as YYYY-MM-DD
+    function formatDate(val) {
+      if (!val) return 'TBD';
+      return String(val).slice(0, 10);
+    }
+
+    // 4. Fetch this client's posted projects and update the list + corner badge
+    async function loadPostedProjects() {
+      const projectsBox = document.getElementById('posted-projects-list');
+
+      try {
+        const res = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
+        const text = await res.text();
+
+        // 5. Parse JSON safely and show raw server text if something broke
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (e) {
+          projectsBox.innerHTML = `<div class="card-box mb-20"><p class="subtext">Invalid JSON from backend/load_client_proposals.php: ${escapeHtml(text)}</p></div>`;
+          return;
+        }
+
+        if (data.error) {
+          projectsBox.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error: ${escapeHtml(data.error)}</p></div>`;
+          return;
+        }
+
+        // 6. Sort newest projects first
+        const projects = (data.projects || []).slice().sort((a, b) => Number(b.project_id) - Number(a.project_id));
+
+        // 7. Update top-right corner profile badge with client name and initials
+        const clientName =
+          data.client_name ||
+          (projects.length > 0 ? projects[0].client_name : '') ||
+          'Client Workspace';
+        const companyName =
+          data.company_name ||
+          (projects.length > 0 ? projects[0].company_name : '');
+
+        const initials = String(clientName)
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map(part => part[0].toUpperCase())
+          .join('') || 'CL';
+
+        document.getElementById('client-corner-avatar').textContent = initials;
+        document.getElementById('client-corner-name').textContent = companyName
+          ? `${clientName} (${companyName})`
+          : clientName;
+
+        // 8. Skip re-rendering if nothing changed since last poll
+        const signature = JSON.stringify(
+          projects.map(p => [
+            Number(p.project_id),
+            Number(p.proposal_count || 0),
+            p.project_status,
+            Number(p.accepted_freelancer_id || 0)
+          ])
+        );
+
+        if (signature === lastProjectsSignature) {
+          return;
+        }
+        lastProjectsSignature = signature;
+
+        // 9. Show empty message if client has not posted any projects yet
+        if (projects.length === 0) {
+          projectsBox.innerHTML = `
+            <div class="card-box mb-20">
+              <h2 class="title card-title-sm">No Posted Projects Yet</h2>
+              <p class="subtext proposal-body">Post your first AI project advertisement to receive proposals from freelancers.</p>
+            </div>
+          `;
+          return;
+        }
+
+        // 10. Render each project card: Locked Project -> See Progress; Open -> Available Proposals + View Proposals
+        projectsBox.innerHTML = projects.map((p, i) => {
+          const badge = i === 0 ? 'Most Recent • ' : '';
+          const topClass = i === 0 ? 'proposal-card-top' : '';
+          const pid = Number(p.project_id);
+          const proposalCount = Number(p.proposal_count || 0);
+          const statusUpper = String(p.project_status || '').trim().toUpperCase();
+          const isLocked = statusUpper === 'IN_PROGRESS' || statusUpper === 'COMPLETED' || Number(p.accepted_freelancer_id || 0) > 0;
+
+          const assignedFreelancer = p.accepted_freelancer_name
+            ? ` • Assigned to: <strong>${escapeHtml(p.accepted_freelancer_name)}</strong>`
+            : '';
+
+          const statusTagHtml = isLocked
+            ? `<span class="client-status-tag is-locked">Locked Project</span>`
+            : `<span class="client-status-tag is-available">Available Proposals</span>`;
+
+          const actionControl = isLocked
+            ? `<a href="15_Project_Progress.html?project_id=${pid}" class="btn-terracotta">See Progress →</a>`
+            : (proposalCount > 0
+                ? `<a href="12B_Project_Proposals.html?project_id=${pid}" class="btn-accept">View Proposals (${proposalCount}) →</a>`
+                : `<span class="subtext">No proposals yet</span>`);
+
+          return `
+            <div class="card-box mb-20 ${topClass}">
+              <div class="proposal-header">
+                <div>
+                  <h2 class="title card-title-sm">${badge}#${pid} — ${escapeHtml(p.project_title)}</h2>
+                  ${statusTagHtml}
+                  <p class="subtext mt-6">Area: ${escapeHtml(p.ai_area)} • Status: <strong>${escapeHtml(p.project_status)}</strong> • Deadline: ${escapeHtml(formatDate(p.deadline_date))} • Proposals: ${proposalCount}${assignedFreelancer}</p>
+                </div>
+
+                <div>
+                  <div class="page-title price-regular">LKR ${Number(p.budget).toFixed(2)}</div>
+                  ${actionControl}
+                </div>
+              </div>
+
+              <p class="subtext proposal-body">${escapeHtml(p.description)}</p>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        projectsBox.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading projects: ${escapeHtml(err.message)}</p></div>`;
+      }
+    }
+
+    // 11. Run right away on load and check for updates every 8 seconds
+    loadPostedProjects();
+    setInterval(loadPostedProjects, 8000);
+  </script>
 
 </body>
 </html>

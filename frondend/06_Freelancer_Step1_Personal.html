@@ -23,32 +23,32 @@
     <p class="subtext">Provide your professional identity for client reviews.</p>
 
     <!-- Connecting database here: this form saves first_name, last_name, tagline, bio, and location into the FREELANCERS table for this freelancer_id. -->
-    <form method="post" action="07_Freelancer_Step2_Education.html">
+    <form method="post" action="../backend/save_freelancer_profile.php">
       <div class="form-group">
         <label class="label">Full Legal Name</label>
         <div class="input-box">
-          <input type="text" name="full_name" value="Kaveesha Fernando" required>
+          <input type="text" name="full_name" required>
         </div>
       </div>
 
       <div class="form-group">
         <label class="label">Professional Headline</label>
         <div class="input-box">
-          <input type="text" name="tagline" value="Senior Machine Learning &amp; LLM Specialist" required>
+          <input type="text" name="tagline" required>
         </div>
       </div>
 
       <div class="form-group">
         <label class="label">Bio Summary</label>
         <div class="textarea-box">
-          <textarea name="bio" rows="4">5+ years building and deploying deep learning and LLM architectures. Specializing in PyTorch, parameter-efficient fine-tuning, and low-latency inference.</textarea>
+          <textarea name="bio" rows="4"></textarea>
         </div>
       </div>
 
       <div class="form-group">
         <label class="label">Location &amp; Timezone</label>
         <div class="input-box">
-          <input type="text" name="location" value="Colombo, Sri Lanka (UTC+5:30)">
+          <input type="text" name="location">
         </div>
       </div>
 
