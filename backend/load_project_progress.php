@@ -8,8 +8,10 @@ header('Content-Type: application/json; charset=utf-8');
 // 2. Connect to ZelanceDB in SQL Server
 require_once __DIR__ . '/db_connect.php';
 
-// 3. Read optional project_id filter from query string
-$project_id = intval($_GET['project_id'] ?? 0);
+// 3. Read active session identity and optional query filters
+$sessionRole   = strtoupper((string)($_SESSION['role'] ?? ''));
+$sessionUserId = intval($_SESSION['user_id'] ?? 0);
+$project_id    = intval($_GET['project_id'] ?? 0);
 
 try {
     // 4. Load all projects ordered most recent first
@@ -27,9 +29,9 @@ try {
         FROM dbo.PROJECTS p
         ORDER BY p.project_id DESC
     ");
-    $projects = $projStmt->fetchAll();
+    $allProjects = $projStmt->fetchAll();
 
-    // 5. Load all ACCEPTED proposals so freelancers get notified and clients see the assigned freelancer
+    // 5. Load all ACCEPTED proposals so only approved freelancers and owning clients see active progress
     $accStmt = $conn->query("
         SELECT
             pr.proposal_id,
@@ -53,16 +55,47 @@ try {
         WHERE pr.proposal_status = 'ACCEPTED'
         ORDER BY pr.proposal_id DESC
     ");
-    $accepted_proposals = $accStmt->fetchAll();
+    $allAcceptedProposals = $accStmt->fetchAll();
 
-    // 6. Pick default project_id from accepted proposals or newest project if none was passed
+    // 6. Scope accepted proposals strictly to the active freelancer or client when logged in
+    if ($sessionRole === 'FREELANCER' && $sessionUserId > 0) {
+        $accepted_proposals = array_values(array_filter(
+            $allAcceptedProposals,
+            fn($ap) => intval($ap['freelancer_id']) === $sessionUserId
+        ));
+    } elseif ($sessionRole === 'CLIENT' && $sessionUserId > 0) {
+        $accepted_proposals = array_values(array_filter(
+            $allAcceptedProposals,
+            fn($ap) => intval($ap['client_id']) === $sessionUserId
+        ));
+    } else {
+        $accepted_proposals = $allAcceptedProposals;
+    }
+
+    // 7. Scope visible projects by role when logged in
+    if ($sessionRole === 'FREELANCER' && $sessionUserId > 0) {
+        $approvedProjectIds = array_map(fn($ap) => intval($ap['project_id']), $accepted_proposals);
+        $projects = array_values(array_filter(
+            $allProjects,
+            fn($p) => in_array(intval($p['project_id']), $approvedProjectIds, true)
+        ));
+    } elseif ($sessionRole === 'CLIENT' && $sessionUserId > 0) {
+        $projects = array_values(array_filter(
+            $allProjects,
+            fn($p) => intval($p['client_id']) === $sessionUserId
+        ));
+    } else {
+        $projects = $allProjects;
+    }
+
+    // 8. Pick default project_id from accepted proposals or visible projects if none was passed
     if ($project_id <= 0 && !empty($accepted_proposals)) {
         $project_id = intval($accepted_proposals[0]['project_id']);
     } elseif ($project_id <= 0 && !empty($projects)) {
         $project_id = intval($projects[0]['project_id']);
     }
 
-    // 7. Find the matching project record
+    // 9. Find the matching project record if the user is allowed to view it
     $active_project = null;
     foreach ($projects as $p) {
         if (intval($p['project_id']) === $project_id) {
@@ -71,7 +104,7 @@ try {
         }
     }
 
-    // 8. Find the ACCEPTED proposal for this active project, if any
+    // 10. Find the ACCEPTED proposal for this active project, if any
     $accepted_for_project = null;
     foreach ($accepted_proposals as $ap) {
         if (intval($ap['project_id']) === $project_id) {
@@ -80,7 +113,7 @@ try {
         }
     }
 
-    // 9. Read saved progress records from the local JSON store
+    // 11. Read saved progress records from the local JSON store
     $storeFile = __DIR__ . '/data/project_progress.json';
     $allProgress = [];
     if (file_exists($storeFile)) {
@@ -90,21 +123,34 @@ try {
         }
     }
 
-    $progress = $allProgress[(string)$project_id] ?? null;
+    // 12. Filter progress map to only projects visible to the current role
+    $allowedProjectIds = array_map(fn($p) => intval($p['project_id']), $projects);
+    $scopedProgress = [];
+    foreach ($allProgress as $pidKey => $rec) {
+        if (in_array(intval($pidKey), $allowedProjectIds, true)) {
+            $scopedProgress[(string)$pidKey] = $rec;
+        }
+    }
 
-    // 10. Clear buffer and return clean JSON response
+    $progress = ($active_project !== null && $accepted_for_project !== null)
+        ? ($scopedProgress[(string)$project_id] ?? null)
+        : null;
+
+    // 13. Clear buffer and return clean JSON response
     ob_clean();
     echo json_encode([
-        'selected_project_id'  => $project_id,
-        'project'              => $active_project,
-        'projects'             => $projects,
-        'accepted_proposal'    => $accepted_for_project,
-        'accepted_proposals'   => $accepted_proposals,
-        'progress'             => $progress,
-        'all_progress'         => $allProgress
+        'session_role'        => $sessionRole,
+        'session_user_id'     => $sessionUserId,
+        'selected_project_id' => $project_id,
+        'project'             => $active_project,
+        'projects'            => $projects,
+        'accepted_proposal'   => $accepted_for_project,
+        'accepted_proposals'  => $accepted_proposals,
+        'progress'            => $progress,
+        'all_progress'        => $scopedProgress
     ]);
 } catch (Throwable $e) {
-    // 11. Return JSON error details if a database or file error happens
+    // 14. Return JSON error details if a database or file error happens
     ob_clean();
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);

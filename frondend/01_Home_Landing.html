@@ -3,8 +3,7 @@
 <!--
   Page: 01_Home_Landing.html
   Part: Part A (Accounts and start)
-  Purpose: Public landing page showing hero introduction, search bar, and six AI Job area cards with open project counts.
-  Database tables: PROJECTS
+  Purpose: Public landing page with friendly role-based login guidance before entering Client or Freelancer workspaces.
 -->
 
 <head>
@@ -17,6 +16,47 @@
     href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
+  <style>
+    .role-prompt-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 999;
+    }
+    .role-prompt-backdrop.is-open {
+      display: flex;
+    }
+    .role-prompt-card {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .role-choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .role-choice-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .role-choice-box:hover {
+      border-color: #b76e50;
+      transform: translateY(-2px);
+    }
+  </style>
 </head>
 
 <body class="home-canvas-bg">
@@ -39,13 +79,13 @@
           <span class="logo-text">Zelance</span>
         </a>
         <div class="nav-menu">
-          <a href="14_Freelancer_Browse_Projects.html" class="nav-link">Find a Freelancer</a>
-          <a href="11_Client_Post_Project.html" class="nav-link">Find a Client</a>
-          <a href="14_Freelancer_Browse_Projects.html" class="nav-link">AI Areas</a>
+          <a href="14_Freelancer_Browse_Projects.html" class="nav-link" data-require-role="FREELANCER">Browse Projects</a>
+          <a href="11_Client_Post_Project.html" class="nav-link" data-require-role="CLIENT">Hire AI Talent</a>
+          <a href="14_Freelancer_Browse_Projects.html?ai_area=GENAI" class="nav-link" data-require-role="FREELANCER">AI Areas</a>
         </div>
         <div class="nav-actions">
           <a href="02_Login_Role.html" class="nav-link">Log In</a>
-          <a href="11_Client_Post_Project.html" class="btn-terracotta">Post AI Project</a>
+          <a href="11_Client_Post_Project.html" class="btn-terracotta" data-require-role="CLIENT">Post AI Project</a>
         </div>
       </nav>
 
@@ -56,10 +96,10 @@
             Find <span class="highlight-terracotta">Freelance</span> Jobs that you will love
           </h1>
           <p class="page-subtext home-subtext">
-            Join a network of over 1,200 verified AI specialists, researchers, and engineers finding work they love and
+            Join a network of verified AI specialists, researchers, and engineers finding work they love and
             building high-impact production solutions.
           </p>
-          <a href="14_Freelancer_Browse_Projects.html" class="btn-hero-cta">Find out more &rarr;</a>
+          <a href="14_Freelancer_Browse_Projects.html" class="btn-hero-cta" data-require-role="FREELANCER">Find out more →</a>
         </div>
 
         <div class="hero-right-visual">
@@ -67,31 +107,30 @@
             <img src="images/Home Page img1.jpg" alt="Featured AI Freelance Specialist" class="portrait-arch-img">
           </div>
           <div class="badge-card-1">
-            <div class="badge-title">143 UI/UX &amp; AI Design Jobs</div>
-            <div class="badge-sub">Choose number from great project</div>
-            <a href="14_Freelancer_Browse_Projects.html" class="badge-link">See Listing &rarr;</a>
+            <div class="badge-title">Generative AI & NLP Jobs</div>
+            <div class="badge-sub">Browse open client advertisements</div>
+            <a href="14_Freelancer_Browse_Projects.html?ai_area=GENAI" class="badge-link" data-require-role="FREELANCER">See Listing →</a>
           </div>
           <div class="badge-card-2">
-            <div class="badge-title">87 Computer Vision Jobs</div>
-            <div class="badge-sub">Choose number from great project</div>
-            <a href="14_Freelancer_Browse_Projects.html" class="badge-link">See Listing &rarr;</a>
+            <div class="badge-title">Computer Vision Jobs</div>
+            <div class="badge-sub">Browse open client advertisements</div>
+            <a href="14_Freelancer_Browse_Projects.html?ai_area=VISION" class="badge-link" data-require-role="FREELANCER">See Listing →</a>
           </div>
           <div class="badge-card-3">
-            <div class="badge-title">293 Machine Learning Jobs</div>
-            <div class="badge-sub">Choose number from great project</div>
-            <a href="14_Freelancer_Browse_Projects.html" class="badge-link">See Listing &rarr;</a>
+            <div class="badge-title">Machine Learning Jobs</div>
+            <div class="badge-sub">Browse open client advertisements</div>
+            <a href="14_Freelancer_Browse_Projects.html?ai_area=ML" class="badge-link" data-require-role="FREELANCER">See Listing →</a>
           </div>
         </div>
       </div>
 
       <!-- Search bar -->
-      <!-- Connecting database here: this form filters open projects from the PROJECTS table using search_keyword and ai_job_area. -->
-      <form method="post" action="#" class="search-bar-container">
+      <form id="home-search-form" method="get" action="14_Freelancer_Browse_Projects.html" class="search-bar-container">
         <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" name="search_keyword" class="home-search-input" placeholder="Job Title or Keyword">
+        <input type="text" name="q" class="home-search-input" placeholder="Job Title or Keyword">
         <select name="ai_area" class="home-search-select">
           <option value="">All AI Areas</option>
           <option value="ML">Machine Learning</option>
@@ -105,6 +144,93 @@
       </form>
     </div>
   </div>
+
+  <!-- Friendly Login-First Role Guidance Modal -->
+  <div id="role-login-modal" class="role-prompt-backdrop" role="dialog" aria-modal="true">
+    <div class="role-prompt-card">
+      <p class="section-eyebrow">Welcome to Zelance</p>
+      <h2 class="title card-title-sm mt-6" id="role-modal-heading">Please Log In to Continue</h2>
+      <p class="subtext mt-6" id="role-modal-desc">
+        Choose how you want to use Zelance first so we open the right workspace for you:
+      </p>
+
+      <div class="role-choice-grid">
+        <a href="02_Login_Role.html" class="role-choice-box">
+          <strong>Log in as a Freelancer</strong>
+          <p class="subtext mt-6">Browse open AI projects, send proposals in LKR, and submit project progress.</p>
+        </a>
+
+        <a href="02_Login_Role.html" class="role-choice-box">
+          <strong>Log in as a Client</strong>
+          <p class="subtext mt-6">Post AI projects in LKR, review freelancer proposals, and track delivery.</p>
+        </a>
+      </div>
+
+      <div class="mt-20" style="display:flex; justify-content:space-between; align-items:center;">
+        <a href="03_Freelancer_Register.html" class="register-link">New here? Create an account</a>
+        <button type="button" class="btn-secondary" onclick="closeRoleModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSessionRole = '';
+
+    // 1. Check if user is already logged in via backend session
+    async function checkActiveSession() {
+      try {
+        const res = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
+        const data = await res.json();
+        currentSessionRole = String(data.session_role || '').toUpperCase();
+      } catch (e) {
+        currentSessionRole = '';
+      }
+    }
+
+    function openRoleModal(intendedRole) {
+      const heading = document.getElementById('role-modal-heading');
+      const desc = document.getElementById('role-modal-desc');
+
+      if (intendedRole === 'CLIENT') {
+        heading.textContent = 'Log In as a Client to Post Projects';
+        desc.textContent = 'To post AI projects, review bids, and hire specialists, please log in as a Client—or log in as a Freelancer if you are looking for work.';
+      } else {
+        heading.textContent = 'Log In as a Freelancer to Browse & Bid';
+        desc.textContent = 'To explore open projects and submit proposals in LKR, please log in as a Freelancer—or log in as a Client if you want to post a project.';
+      }
+
+      document.getElementById('role-login-modal').classList.add('is-open');
+    }
+
+    function closeRoleModal() {
+      document.getElementById('role-login-modal').classList.remove('is-open');
+    }
+
+    // 2. Intercept workspace links if visitor is not logged in yet
+    document.querySelectorAll('[data-require-role]').forEach(link => {
+      link.addEventListener('click', function (e) {
+        const needed = this.getAttribute('data-require-role');
+        if (!currentSessionRole) {
+          e.preventDefault();
+          openRoleModal(needed);
+        }
+      });
+    });
+
+    // 3. Also prompt login first when submitting the search bar while logged out
+    document.getElementById('home-search-form').addEventListener('submit', function (e) {
+      if (!currentSessionRole) {
+        e.preventDefault();
+        openRoleModal('FREELANCER');
+      }
+    });
+
+    document.getElementById('role-login-modal').addEventListener('click', function (e) {
+      if (e.target === this) closeRoleModal();
+    });
+
+    checkActiveSession();
+  </script>
 
 </body>
 

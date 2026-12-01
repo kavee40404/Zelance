@@ -1,6 +1,9 @@
 <?php
 // 1. Start session so we can check who is logged in
-session_start();
+// 1. Block freelancers from accepting proposals
+if ($sessionRole === 'FREELANCER') {
+    die("Access denied: Freelancers cannot accept proposals. <a href='../frondend/14_Freelancer_Browse_Projects.html'>Go back</a>");
+}
 
 // 2. Connect to ZelanceDB in SQL Server
 require_once __DIR__ . '/db_connect.php';

@@ -68,7 +68,28 @@ if (($_POST['action'] ?? '') === 'submit_proposal') {
             echo json_encode(['error' => 'This project is no longer open for proposals.']);
             exit;
         }
+// 7b. Check if this freelancer already submitted a proposal for this project (UQ_PROPOSALS_PROJECT_FREELANCER)
+        $dupCheck = $conn->prepare("
+            SELECT TOP 1 proposal_id, proposal_status
+            FROM dbo.PROPOSALS
+            WHERE project_id = :project_id
+              AND freelancer_id = :freelancer_id
+        ");
+        $dupCheck->execute([
+            ':project_id'    => $project_id,
+            ':freelancer_id' => $freelancer_id
+        ]);
+        $existingProp = $dupCheck->fetch();
 
+        if ($existingProp) {
+            ob_clean();
+            http_response_code(400);
+            echo json_encode([
+                'error'       => 'You have already submitted a proposal for this project (Status: ' . $existingProp['proposal_status'] . '). Please wait for client approval.',
+                'proposal_id' => intval($existingProp['proposal_id'])
+            ]);
+            exit;
+        }
         // 8. Insert the proposal as PENDING into dbo.PROPOSALS using the resolved freelancer_id
         $insStmt = $conn->prepare("
             INSERT INTO dbo.PROPOSALS (
