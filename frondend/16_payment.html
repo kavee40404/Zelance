@@ -1,10 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zelance - Project Payment Checkout</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Zelance - Project Payment Checkout</title>
@@ -18,27 +14,16 @@
       background: #F1EDE5;
     }
 
-  body.payment-page {
-    background: #F1EDE5;
-}
     .payment-page .stage-container {
       max-width: 1150px;
       margin: 45px auto;
     }
 
-.payment-page .stage-container {
-    max-width: 1150px;
-    margin: 45px auto;
-}
     .payment-page .page-title {
       font-size: 42px;
       letter-spacing: -1px;
     }
 
-.payment-page .page-title {
-    font-size: 42px;
-    letter-spacing: -1px;
-}
     .payment-page .card-box {
       border-radius: 20px;
       border: 1px solid #E2D8CC;
@@ -46,19 +31,10 @@
       transition: 0.2s ease;
     }
 
-.payment-page .card-box {
-    border-radius: 20px;
-    border: 1px solid #E2D8CC;
-    box-shadow: 0 8px 25px rgba(37, 33, 30, 0.05);
-    transition: 0.2s ease;
-}
     .payment-page .card-box:hover {
       box-shadow: 0 12px 30px rgba(37, 33, 30, 0.08);
     }
 
-.payment-page .card-box:hover {
-    box-shadow: 0 12px 30px rgba(37, 33, 30, 0.08);
-}
     .payment-page .btn-terracotta {
       border-radius: 12px;
       min-height: 54px;
@@ -66,42 +42,24 @@
       transition: 0.2s ease;
     }
 
-.payment-page .btn-terracotta {
-    border-radius: 12px;
-    min-height: 54px;
-    background: linear-gradient(135deg, #B76E50, #A15B40);
-    transition: 0.2s ease;
-}
     .payment-page .btn-terracotta:hover {
       transform: translateY(-2px);
       box-shadow: 0 10px 22px rgba(183, 110, 80, 0.25);
     }
 
-.payment-page .btn-terracotta:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 22px rgba(183, 110, 80, 0.25);
-}
-
-@media (max-width: 768px) {
-    .payment-page .page-title {
     @media (max-width: 768px) {
       .payment-page .page-title {
         font-size: 32px;
-    }
       }
 
-    .payment-page .card-box {
       .payment-page .card-box {
         padding: 24px;
       }
     }
-}
   </style>
 </head>
-<body class="payment-checkout-page">
 <body class="payment-page">
 
- <header class="top-nav">
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
@@ -126,24 +84,18 @@
     </div>
 
     <div class="user-pill">
-      <div class="user-avatar-circle">SJ</div>
-      <span>Dr. Sarah Jenkins</span>
       <div class="user-avatar-circle" id="user-avatar">CL</div>
       <span id="user-name">Client Workspace</span>
     </div>
   </header>
-    <!-- Main Content Stage -->
 
   <!-- Main Content Stage -->
   <main class="stage-container">
     <div class="page-header-row">
       <p class="section-eyebrow">Client Workspace &bull; Payment Checkout</p>
       <h1 class="page-title">Fund Project Payment</h1>
-      <p class="page-subtext">Deposit project funds securely. Your payment is held safely and only released when you approve milestone deliverables.</p>
       <p class="page-subtext">Deposit project funds securely in LKR. A 5% platform fee is calculated in SQL Server and balances update automatically upon payment completion.</p>
     </div>
-
-    <!-- Connecting database here: Submitting this form calls fn_calculate_platform_fee, inserts a row into PAYMENTS with status 'PAID', which automatically fires trigger trg_payment_update_balance to update FREELANCERS.total_earned and CLIENTS.total_spent. -->
 
     <!-- Connecting database here: Submitting this form posts to ../backend/save_payment.php, calls dbo.fn_calculate_platform_fee, inserts/updates dbo.PAYMENTS, and fires trg_payment_update_balance. -->
     <div class="post-layout-grid">
@@ -151,21 +103,14 @@
       <div class="card-box">
         <h2 class="title card-title-sm">Payment Method</h2>
 
-        <form method="post" action="17_Payment_Done.html">
-          <input type="hidden" name="project_id" value="1">
-          <input type="hidden" name="amount" value="3200">
         <form method="post" action="../backend/save_payment.php" id="payment-form">
           <input type="hidden" name="assignment_id" id="input-assignment-id" value="">
           <input type="hidden" name="project_id" id="input-project-id" value="">
           <input type="hidden" name="amount" id="input-amount" value="">
 
           <div class="form-group mt-12">
-            <label class="label">Payment Source</label>
             <label class="label" for="contract-select">Select Project Contract</label>
             <div class="input-box">
-              <select name="payment_method">
-                <option value="BANK_TRANSFER" selected>Bank Direct Transfer (Verified Business Account)</option>
-                <option value="PLATFORM_BALANCE">Pre-Funded Platform Balance ($12,000.00 Available)</option>
               <select id="contract-select">
                 <option value="">Loading active contracts...</option>
               </select>
@@ -185,30 +130,23 @@
           </div>
 
           <div class="form-group mt-12">
-            <label class="label">Billing Reference / PO Number</label>
             <label class="label" for="billing_reference">Billing Reference / PO Number</label>
             <div class="input-box">
-              <input type="text" name="billing_reference" value="PO-2026-NEURAL-088">
               <input type="text" id="billing_reference" name="billing_reference" placeholder="e.g. PO-2026-001">
             </div>
           </div>
 
           <div class="form-group mt-12">
-            <label class="label">Authorized Billing Contact</label>
             <label class="label" for="billing_contact">Authorized Billing Contact</label>
             <div class="input-box">
-              <input type="text" name="billing_contact" value="Dr. Sarah Jenkins (Head of AI R&amp;D)">
               <input type="text" id="billing_contact" name="billing_contact" placeholder="Enter billing contact name">
             </div>
           </div>
 
-          <button type="submit" class="btn-terracotta mt-20 w-full">
-            Authorize Payment Deposit - $3,360.00 <span>&rarr;</span>
           <button type="submit" class="btn-terracotta mt-20 w-full" id="pay-submit-btn" disabled>
             Authorize Payment Deposit &rarr;
           </button>
 
-          <p class="subtext mt-12 subtext-center">
           <p class="subtext mt-12 subtext-center" id="payment-status-note">
             Funds are transferred to Zelance secure holding and protected until milestone approval.
           </p>
@@ -221,8 +159,6 @@
           <h2 class="title card-title-sm">Contract Payment Summary</h2>
 
           <div class="project-header-snippet mt-12">
-            <h3 class="title feed-title">Fine-tune Llama 3 (70B) for Commercial Contracts</h3>
-            <p class="subtext mt-6"><strong>Awarded Specialist:</strong> Kaveesha Fernando &bull; Rating 4.9</p>
             <h3 class="title feed-title" id="summary-project-title">Loading project...</h3>
             <p class="subtext mt-6" id="summary-freelancer-info">Loading specialist details...</p>
           </div>
@@ -230,12 +166,10 @@
           <div class="price-list">
             <div class="price-line-row">
               <span>Agreed Specialist Proposal:</span>
-              <strong>$3,200.00</strong>
               <strong id="summary-amount">LKR 0.00</strong>
             </div>
             <div class="price-line-fee">
               <span>Platform Service Fee (5%):</span>
-              <strong>+$160.00</strong>
               <strong id="summary-fee">+LKR 0.00</strong>
             </div>
             <div class="price-line-subtle">
@@ -244,7 +178,6 @@
             </div>
             <div class="price-line-total">
               <span>Total Payment Deposit:</span>
-              <span class="text-espresso">$3,360.00</span>
               <span class="text-espresso" id="summary-total">LKR 0.00</span>
             </div>
           </div>
@@ -252,7 +185,6 @@
       </aside>
     </div>
   </main>
-    
 
   <script>
     let loadedAssignments = [];
