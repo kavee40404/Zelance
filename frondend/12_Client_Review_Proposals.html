@@ -9,6 +9,30 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
+  <style>
+    /* Status tags for Available Proposals vs Locked Project */
+    .client-status-tag {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .client-status-tag.is-available {
+      background: #fff7ed;
+      color: #9a3412;
+      border: 1px solid #fdba74;
+    }
+
+    .client-status-tag.is-locked {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+  </style>
 </head>
 
 <body>
@@ -56,20 +80,21 @@
     let lastProjectsSignature = '';
 
     // 2. Safely escape text before inserting into HTML
-function escapeHtml(value) {
-  const amp = String.fromCharCode(38);
-  const lt = amp + 'lt;';
-  const gt = amp + 'gt;';
-  const quot = amp + 'quot;';
-  const apos = amp + '#39;';
+    function escapeHtml(value) {
+      const amp = String.fromCharCode(38);
+      const lt = amp + 'lt;';
+      const gt = amp + 'gt;';
+      const quot = amp + 'quot;';
+      const apos = amp + '#39;';
 
-  return String(value ?? '')
-    .replaceAll(amp, amp + 'amp;')
-    .replaceAll('<', lt)
-    .replaceAll('>', gt)
-    .replaceAll('"', quot)
-    .replaceAll("'", apos);
-}
+      return String(value ?? '')
+        .replaceAll(amp, amp + 'amp;')
+        .replaceAll('<', lt)
+        .replaceAll('>', gt)
+        .replaceAll('"', quot)
+        .replaceAll("'", apos);
+    }
+
     // 3. Format database date string as YYYY-MM-DD
     function formatDate(val) {
       if (!val) return 'TBD';
@@ -125,7 +150,12 @@ function escapeHtml(value) {
 
         // 8. Skip re-rendering if nothing changed since last poll
         const signature = JSON.stringify(
-          projects.map(p => [Number(p.project_id), Number(p.proposal_count || 0), p.project_status])
+          projects.map(p => [
+            Number(p.project_id),
+            Number(p.proposal_count || 0),
+            p.project_status,
+            Number(p.accepted_freelancer_id || 0)
+          ])
         );
 
         if (signature === lastProjectsSignature) {
@@ -144,22 +174,36 @@ function escapeHtml(value) {
           return;
         }
 
-        // 10. Draw each project card with LKR budget and View Proposals link when proposals exist
+        // 10. Render each project card: Locked Project -> See Progress; Open -> Available Proposals + View Proposals
         projectsBox.innerHTML = projects.map((p, i) => {
           const badge = i === 0 ? 'Most Recent • ' : '';
           const topClass = i === 0 ? 'proposal-card-top' : '';
+          const pid = Number(p.project_id);
           const proposalCount = Number(p.proposal_count || 0);
+          const statusUpper = String(p.project_status || '').trim().toUpperCase();
+          const isLocked = statusUpper === 'IN_PROGRESS' || statusUpper === 'COMPLETED' || Number(p.accepted_freelancer_id || 0) > 0;
 
-          const actionControl = proposalCount > 0
-            ? `<a href="12B_Project_Proposals.html?project_id=${Number(p.project_id)}" class="btn-accept">View Proposals (${proposalCount}) →</a>`
-            : `<span class="subtext">No proposals yet</span>`;
+          const assignedFreelancer = p.accepted_freelancer_name
+            ? ` • Assigned to: <strong>${escapeHtml(p.accepted_freelancer_name)}</strong>`
+            : '';
+
+          const statusTagHtml = isLocked
+            ? `<span class="client-status-tag is-locked">Locked Project</span>`
+            : `<span class="client-status-tag is-available">Available Proposals</span>`;
+
+          const actionControl = isLocked
+            ? `<a href="15_Project_Progress.html?project_id=${pid}" class="btn-terracotta">See Progress →</a>`
+            : (proposalCount > 0
+                ? `<a href="12B_Project_Proposals.html?project_id=${pid}" class="btn-accept">View Proposals (${proposalCount}) →</a>`
+                : `<span class="subtext">No proposals yet</span>`);
 
           return `
             <div class="card-box mb-20 ${topClass}">
               <div class="proposal-header">
                 <div>
-                  <h2 class="title card-title-sm">${badge}#${Number(p.project_id)} — ${escapeHtml(p.project_title)}</h2>
-                  <p class="subtext">Area: ${escapeHtml(p.ai_area)} • Status: <strong>${escapeHtml(p.project_status)}</strong> • Deadline: ${escapeHtml(formatDate(p.deadline_date))} • Proposals: ${proposalCount}</p>
+                  <h2 class="title card-title-sm">${badge}#${pid} — ${escapeHtml(p.project_title)}</h2>
+                  ${statusTagHtml}
+                  <p class="subtext mt-6">Area: ${escapeHtml(p.ai_area)} • Status: <strong>${escapeHtml(p.project_status)}</strong> • Deadline: ${escapeHtml(formatDate(p.deadline_date))} • Proposals: ${proposalCount}${assignedFreelancer}</p>
                 </div>
 
                 <div>
