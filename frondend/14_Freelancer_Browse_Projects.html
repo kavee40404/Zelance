@@ -123,13 +123,10 @@
 
       <p class="subtext mt-12" id="modal-project-description"></p>
 
-      <form id="proposal-submit-form" method="post"
-      action="../backend/save_proposal.php"
-      class="mt-20">
+      <form id="proposal-submit-form" method="post" action="../backend/save_project_progress.php" class="mt-20">
         <input type="hidden" id="proposal-action" name="action" value="submit_proposal">
         <input type="hidden" id="proposal-project-id" name="project_id" value="">
-        <input type="hidden" id="proposal-freelancer-id"
-       name="freelancer_id" value="">
+        <input type="hidden" id="proposal-freelancer-id" name="freelancer_id" value="1">
 
         <div class="form-group">
           <label class="label">Chosen Project</label>
@@ -170,7 +167,7 @@
 
   <script>
     // 1. Track freelancer ID, available OPEN projects, chosen project ID, and sent proposals
-    let activeFreelancerId = 0;
+    let activeFreelancerId = 1;
     let availableProjects = [];
     let chosenProjectId = 0;
     let sentProposalsByProject = {};
@@ -193,45 +190,32 @@
     }
 
     // 3. Identify the active freelancer and enforce freelancer-only access
-   
-function resolveFreelancerIdentity(data) {
-    const sessionRole = String(
-        data.session_role || data.role || ''
-    ).toUpperCase();
+    function resolveFreelancerIdentity(data) {
+      const params = new URLSearchParams(window.location.search);
+      const roleParam = String(params.get('role') || '').toUpperCase();
+      const sessionRole = String(data.session_role || data.role || '').toUpperCase();
 
-    if (sessionRole !== 'FREELANCER') {
+      if (roleParam === 'CLIENT' || sessionRole === 'CLIENT') {
         isFreelancerAllowed = false;
-
         document.getElementById('freelancer-main-container').innerHTML = `
-            <div class="card-box mt-20">
-                <p class="section-eyebrow">Access Restricted</p>
-                <h1 class="page-title mt-6">Freelancers Only</h1>
-                <p class="subtext">
-                    This page is available only to logged-in freelancers.
-                </p>
-                <div class="mt-20">
-                    <a href="02_Login_Role.html" class="btn-accept">
-                        Go to Login →
-                    </a>
-                </div>
+          <div class="card-box mt-20">
+            <p class="section-eyebrow">Access Restricted</p>
+            <h1 class="page-title mt-6">Freelancers Only</h1>
+            <p class="subtext proposal-body">This page is for freelancers only. Clients can manage projects and proposals in the Client Workspace.</p>
+            <div class="mt-20">
+              <a href="12_Client_Review_Proposals.html" class="btn-accept">Go to Client Projects →</a>
             </div>
+          </div>
         `;
-
         return false;
-    }
+      }
 
-    activeFreelancerId = Number(
-        data.freelancer_id || data.session_user_id || 0
-    );
+      const queryFid = Number(params.get('freelancer_id') || 0);
+      const sessionFid = Number(data.freelancer_id || data.session_user_id || 0);
+      activeFreelancerId = queryFid > 0 ? queryFid : (sessionFid > 0 ? sessionFid : 1);
 
-    if (activeFreelancerId <= 0) {
-        isFreelancerAllowed = false;
-        return false;
-    }
-
-    const fName = data.freelancer_name || 'Freelancer';
-
-    const initials = String(fName)
+      const fName = data.freelancer_name || `Freelancer #${activeFreelancerId}`;
+      const initials = String(fName)
         .trim()
         .split(/\s+/)
         .filter(Boolean)
@@ -239,22 +223,14 @@ function resolveFreelancerIdentity(data) {
         .map(part => part[0].toUpperCase())
         .join('') || 'FL';
 
-    document.getElementById('freelancer-corner-avatar').textContent =
-        initials;
+      document.getElementById('freelancer-corner-avatar').textContent = initials;
+      document.getElementById('freelancer-corner-name').textContent = `${fName} (#${activeFreelancerId})`;
+      document.getElementById('freelancer-id-label').textContent = `Freelancer Workspace • Freelancer ID: #${activeFreelancerId}`;
+      document.getElementById('proposal-freelancer-id').value = String(activeFreelancerId);
 
-    document.getElementById('freelancer-corner-name').textContent =
-        `${fName} (#${activeFreelancerId})`;
-
-    document.getElementById('freelancer-id-label').textContent =
-        `Freelancer Workspace • Freelancer ID: #${activeFreelancerId}`;
-
-    document.getElementById('proposal-freelancer-id').value =
-        String(activeFreelancerId);
-
-    isFreelancerAllowed = true;
-    return true;
-}
-
+      isFreelancerAllowed = true;
+      return true;
+    }
 
     // 4. Build message showing how many freelancers already sent proposals and inviting the freelancer to send
     function getProposalNote(count) {
@@ -377,58 +353,44 @@ function resolveFreelancerIdentity(data) {
     });
 
     // 10. Load OPEN projects from all clients and filter out non-open projects
-    
-async function loadAvailableProjects() {
-    const listEl = document.getElementById('available-projects-list');
+    async function loadAvailableProjects() {
+      const listEl = document.getElementById('available-projects-list');
 
-    try {
-        const res = await fetch(
-            '../backend/load_freelancer_projects.php',
-            { cache: 'no-store' }
-        );
+      try {
+        const res = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
+        const text = await res.text();
 
-        const data = await res.json();
-
-        if (!data.success) {
-            listEl.innerHTML =
-                `<p class="subtext">${escapeHtml(data.error || 'Unable to load projects.')}</p>`;
-            return;
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch (err) {
+          listEl.innerHTML = `<p class="subtext">Invalid server response loading projects: ${escapeHtml(text)}</p>`;
+          return;
         }
 
         if (!resolveFreelancerIdentity(data)) {
-            return;
+          return;
         }
 
-        availableProjects = (data.all_projects || [])
-            .filter(p =>
-                String(p.project_status || '').toUpperCase() === 'OPEN'
-            )
-            .sort((a, b) =>
-                Number(b.project_id) - Number(a.project_id)
-            );
+        if (data.error) {
+          listEl.innerHTML = `<p class="subtext">Error: ${escapeHtml(data.error)}</p>`;
+          return;
+        }
 
-        // Load proposals already submitted by this freelancer
-        sentProposalsByProject = {};
+        const sourceList = (data.all_projects && data.all_projects.length > 0)
+          ? data.all_projects
+          : (data.projects || []);
 
-        (data.sent_proposals || []).forEach(item => {
-            sentProposalsByProject[String(item.project_id)] = {
-                project_id: Number(item.project_id),
-                project_title: item.project_title,
-                bid_amount: Number(item.bid_amount),
-                delivery_days: Number(item.delivery_days),
-                proposal_status: item.proposal_status
-            };
-        });
+        availableProjects = sourceList
+          .filter(p => String(p.project_status || '').toUpperCase() === 'OPEN')
+          .sort((a, b) => Number(b.project_id) - Number(a.project_id));
 
         renderAvailableProjectsList();
         renderSentProposalsNotice();
-
-    } catch (err) {
-        listEl.innerHTML =
-            `<p class="subtext">Error loading projects: ${escapeHtml(err.message)}</p>`;
+      } catch (err) {
+        listEl.innerHTML = `<p class="subtext">Error loading projects: ${escapeHtml(err.message)}</p>`;
+      }
     }
-}
-
 
     // 11. Submit proposal via save_project_progress.php (action=submit_proposal) and wait for client approval
     document.getElementById('proposal-submit-form').addEventListener('submit', async function (event) {
@@ -457,7 +419,7 @@ async function loadAvailableProjects() {
       formData.set('bid_amount', String(bidAmount));
 
       try {
-        const res = await fetch('../backend/save_proposal.php', {
+        const res = await fetch('../backend/save_project_progress.php', {
           method: 'POST',
           body: formData
         });
@@ -471,11 +433,10 @@ async function loadAvailableProjects() {
           return;
         }
 
-       if (!data.success) {
-    statusEl.innerHTML =
-        `<strong>Error:</strong> ${escapeHtml(data.error || 'Proposal submission failed.')}`;
-    return;
-}
+        if (data.error) {
+          statusEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(data.error)}`;
+          return;
+        }
 
         const chosenProj = availableProjects.find(p => Number(p.project_id) === pid);
         sentProposalsByProject[String(pid)] = {

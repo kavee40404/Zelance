@@ -36,9 +36,7 @@
   <main class="main-area">
     <div>
       <p class="section-eyebrow">Specialist Workspace &bull; Performance Overview</p>
-      <h1 class="page-title" id="freelancerName">
-    Welcome back
-</h1>
+      <h1 class="page-title">Welcome back, Kaveesha</h1>
     </div>
 
     <!-- Connecting database here: This section aggregates proposal counts, contract status, and sum of payment amounts for the current freelancer_id. -->
@@ -47,30 +45,22 @@
     <div class="kpi-row">
       <div class="kpi-card">
         <span class="kpi-label">Pending Proposals</span>
-        <div class="kpi-num text-terracotta" id="pendingProposals">
-    0
-</div>
-<p class="subtext">Awaiting client response</p>
+        <div class="kpi-num text-terracotta">12</div>
+        <p class="subtext">3 Under Review</p>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Active Contracts</span>
-       <div class="kpi-num" id="activeContracts">
-    0
-</div>
-<p class="subtext">Currently active</p>
+        <div class="kpi-num">8</div>
+        <p class="subtext">On Track</p>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Average Client Rating</span>
-        <div class="kpi-num rating-val" id="freelancerRating">
-    0.0 / 5.0
-</div>
+        <div class="kpi-num rating-val">4.8 / 5.0</div>
         <p class="subtext">Based on 28 Reviews</p>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Total Earnings</span>
-        <div class="kpi-num text-success" id="freelancerEarnings">
-    $0.00
-</div>
+        <div class="kpi-num text-success">$2,450.00</div>
         <p class="subtext">Completed Projects</p>
       </div>
     </div>
@@ -88,44 +78,5 @@
     </div>
   </main>
 
-
-<script>
-document.addEventListener("DOMContentLoaded", async function () {
-
-    try {
-        const response = await fetch("../backend/freelancer_dashboard.php");
-
-        const data = await response.json();
-
-        if (!data.success) {
-            console.error(data.message);
-            return;
-        }
-
-        // Update freelancer name
-document.getElementById("freelancerName").textContent =
-    "Welcome back, " + data.full_name;
-
-// Update rating
-document.getElementById("freelancerRating").textContent =
-    Number(data.avg_rating).toFixed(1) + " / 5.0";
-
-// Update earnings
-document.getElementById("freelancerEarnings").textContent =
-    "$" + Number(data.total_earned).toFixed(2);
-
-    } catch (error) {
-        console.error("Dashboard loading error:", error);
-    }
-// Update pending proposals
-document.getElementById("pendingProposals").textContent =
-    data.pending_proposals;
-
-// Update active contracts
-document.getElementById("activeContracts").textContent =
-    data.active_contracts;
-
-});
-</script>
 </body>
 </html>
