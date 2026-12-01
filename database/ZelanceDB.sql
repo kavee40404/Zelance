@@ -902,3 +902,24 @@ ADD
     minimum_budget DECIMAL(10,2) NULL;
 GO
 
+USE ZelanceDB;
+GO
+
+IF OBJECT_ID('dbo.PROJECT_PROGRESS', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.PROJECT_PROGRESS
+    (
+        progress_id INT IDENTITY(1,1) PRIMARY KEY,
+        project_id INT NOT NULL UNIQUE
+            CONSTRAINT FK_PROGRESS_PROJECTS FOREIGN KEY REFERENCES dbo.PROJECTS(project_id),
+        proposal_id INT NULL,
+        freelancer_id INT NULL
+            CONSTRAINT FK_PROGRESS_FREELANCERS FOREIGN KEY REFERENCES dbo.FREELANCERS(freelancer_id),
+        progress_percent INT NOT NULL DEFAULT 0
+            CONSTRAINT CK_PROGRESS_PCT CHECK (progress_percent BETWEEN 0 AND 100),
+        progress_notes NVARCHAR(MAX) NOT NULL,
+        deliverable_url NVARCHAR(500) NULL,
+        updated_at DATETIME2(0) NOT NULL DEFAULT SYSDATETIME()
+    );
+END
+GO
