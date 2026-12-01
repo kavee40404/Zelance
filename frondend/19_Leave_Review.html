@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zelance - Leave a Project Review</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zelance - Leave a Project Review</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
@@ -12,27 +12,45 @@
   <link rel="stylesheet" href="css/zelance.css">
 </head>
 
-<body class="center-layout" >
+<body class="center-layout">
 
-    <main class="onboard-box">
+  <main class="onboard-box">
     <div class="stepper">Contract Completion &bull; Evaluation</div>
     <h1 class="title">Leave a Project Review</h1>
     <p class="subtext">Share your technical feedback and rating for the completed delivery.</p>
 
-    <form method="post" action="10_Client_Profile.html">
-      <input type="hidden" name="project_id" value="1">
+    <!-- Connecting database here: Submitting this form posts to ../backend/save_review.php, inserts into dbo.REVIEWS, marks contract & project COMPLETED, and redirects to 10_Client_Profile.php. -->
+    <form method="post" action="../backend/save_review.php" id="review-form">
+      <input type="hidden" name="assignment_id" id="input-assignment-id" value="">
+      <input type="hidden" name="project_id" id="input-project-id" value="">
 
       <div class="form-group">
-        <label class="label">Project Title</label>
+        <label class="label" for="review-contract-select">Select Project Contract</label>
         <div class="input-box">
-          <input type="text" value="Fine-tune Llama 3 (70B) for Commercial Contracts" readonly>
+          <select id="review-contract-select">
+            <option value="">Loading project contracts...</option>
+          </select>
         </div>
       </div>
 
       <div class="form-group mt-12">
-        <label class="label">Specialist Rating (1 to 5 Stars)</label>
+        <label class="label" for="display-project-title">Project Title</label>
         <div class="input-box">
-          <select name="rating" required>
+          <input type="text" id="display-project-title" value="Loading..." readonly>
+        </div>
+      </div>
+
+      <div class="form-group mt-12">
+        <label class="label" for="display-freelancer">AI Specialist</label>
+        <div class="input-box">
+          <input type="text" id="display-freelancer" value="Loading..." readonly>
+        </div>
+      </div>
+
+      <div class="form-group mt-12">
+        <label class="label" for="rating">Specialist Rating (1 to 5 Stars)</label>
+        <div class="input-box">
+          <select id="rating" name="rating" required>
             <option value="5" selected>5 Stars - Outstanding Performance</option>
             <option value="4">4 Stars - Exceeded Expectations</option>
             <option value="3">3 Stars - Satisfactory Delivery</option>
@@ -43,18 +61,100 @@
       </div>
 
       <div class="form-group mt-12">
-        <label class="label">Written Feedback &amp; Review</label>
+        <label class="label" for="comment">Written Feedback &amp; Review</label>
         <div class="textarea-box">
-          <textarea name="review_text" rows="4"
-            required>Exceptional work on the 70B quantization and LoRA fine-tuning pipeline. Benchmark latency of 245ms exceeded our target specifications, and documentation was comprehensive.</textarea>
+          <textarea id="comment" name="comment" rows="4" maxlength="500"
+            placeholder="Write your technical feedback, delivery quality notes, and communication rating..."
+            required></textarea>
         </div>
       </div>
 
-      <button type="submit" class="btn-next mt-20">
-        Submit Review &amp; Close Contract  <span>&rarr;</span>
+      <button type="submit" class="btn-next mt-20" id="review-submit-btn" disabled>
+        Submit Review &amp; Close Contract <span>&rarr;</span>
       </button>
     </form>
   </main>
+
+  <script>
+    let loadedAssignments = [];
+
+    function applySelectedContract(item) {
+      const submitBtn = document.getElementById('review-submit-btn');
+
+      if (!item) {
+        document.getElementById('input-assignment-id').value = '';
+        document.getElementById('input-project-id').value = '';
+        document.getElementById('display-project-title').value = 'No contracts available to review';
+        document.getElementById('display-freelancer').value = '-';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      document.getElementById('input-assignment-id').value = item.assignment_id;
+      document.getElementById('input-project-id').value = item.project_id;
+      document.getElementById('display-project-title').value =
+        '#' + item.project_id + ' - ' + (item.project_title || 'Project');
+      document.getElementById('display-freelancer').value =
+        item.freelancer_name || ('Freelancer #' + item.freelancer_id);
+      submitBtn.disabled = false;
+    }
+
+    async function loadReviewOptions() {
+      const params = new URLSearchParams(window.location.search);
+      const query = new URLSearchParams();
+      if (params.get('assignment_id')) query.set('assignment_id', params.get('assignment_id'));
+      if (params.get('project_id')) query.set('project_id', params.get('project_id'));
+
+      const url = '../backend/load_review_data.php' + (query.toString() ? '?' + query.toString() : '');
+
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        const data = await res.json();
+
+        if (data.error) {
+          document.getElementById('display-project-title').value = 'Error: ' + data.error;
+          return;
+        }
+
+        loadedAssignments = Array.isArray(data.assignments) ? data.assignments : [];
+        const selectEl = document.getElementById('review-contract-select');
+
+        if (!loadedAssignments.length) {
+          selectEl.innerHTML = '<option value="">No project contracts found</option>';
+          applySelectedContract(null);
+          return;
+        }
+
+        const selectedId = data.selected_assignment
+          ? Number(data.selected_assignment.assignment_id)
+          : Number(loadedAssignments[0].assignment_id);
+
+        selectEl.innerHTML = '';
+        loadedAssignments.forEach(row => {
+          const opt = document.createElement('option');
+          opt.value = row.assignment_id;
+          const reviewedTag = Number(row.review_count || 0) > 0 ? ' [Reviewed]' : ' [Pending Review]';
+          opt.textContent = '#ASSIGN-' + Number(row.assignment_id) + ' - ' + row.project_title + reviewedTag;
+          if (Number(row.assignment_id) === selectedId) {
+            opt.selected = true;
+          }
+          selectEl.appendChild(opt);
+        });
+
+        const initial = loadedAssignments.find(r => Number(r.assignment_id) === selectedId) || loadedAssignments[0];
+        applySelectedContract(initial);
+
+        selectEl.addEventListener('change', function () {
+          const chosen = loadedAssignments.find(r => Number(r.assignment_id) === Number(this.value));
+          applySelectedContract(chosen || null);
+        });
+      } catch (err) {
+        document.getElementById('display-project-title').value = 'Connection error: ' + err.message;
+      }
+    }
+
+    loadReviewOptions();
+  </script>
 
 </body>
 </html>
