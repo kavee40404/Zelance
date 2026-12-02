@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -12,22 +11,23 @@ if (
     header("Location: ../frondend/02_Login_Role.html");
     exit;
 }
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: ../frondend/08_Freelancer_Step3_Preferences.html");
     exit;
 }
 
-$freelancer_id = $_SESSION['user_id'];
+$freelancer_id = (int) $_SESSION['user_id'];
 
 // Get form values
 $engagement_type = trim($_POST['engagement_type'] ?? '');
-$availability = trim($_POST['availability'] ?? '');
-$hourly_rate = $_POST['hourly_rate'] ?? '';
-$minimum_budget = $_POST['minimum_budget'] ?? '';
+$availability    = trim($_POST['availability'] ?? '');
+$hourly_rate     = $_POST['hourly_rate'] ?? '';
+$minimum_budget  = $_POST['minimum_budget'] ?? '';
 
 // Validate hourly rate
 if (!is_numeric($hourly_rate) || $hourly_rate < 10 || $hourly_rate > 500) {
-    exit("Please enter a valid hourly rate.");
+    exit("Please enter a valid hourly rate (10 to 500). <a href='javascript:history.back()'>Go back</a>");
 }
 
 // Validate minimum budget
@@ -38,37 +38,44 @@ if (
         $minimum_budget < 50 ||
         $minimum_budget > 50000
     )
-// Ensure Step 1 created the FREELANCERS profile row first
-$checkStmt = $conn->prepare("SELECT freelancer_id FROM dbo.FREELANCERS WHERE freelancer_id = ?");
-$checkStmt->execute([$freelancer_id]);
-if (!$checkStmt->fetch()) {
-    header("Location: ../frondend/06_Freelancer_Step1_Personal.html");
-    exit;
-}
-
 ) {
-    exit("Please enter a valid minimum project budget.");
+    exit("Please enter a valid minimum project budget (50 to 50000). <a href='javascript:history.back()'>Go back</a>");
 }
 
-// Update freelancer preferences
-$sql = "UPDATE dbo.FREELANCERS
-        SET engagement_type = ?,
-            availability = ?,
-            hourly_rate = ?,
-            minimum_budget = ?
-        WHERE freelancer_id = ?";
+try {
+// Ensure Step 1 created the FREELANCERS profile row first
+    $checkStmt = $conn->prepare("SELECT freelancer_id FROM dbo.FREELANCERS WHERE freelancer_id = ?");
+    $checkStmt->execute([$freelancer_id]);
+    if (!$checkStmt->fetch()) {
+        header("Location: ../frondend/06_Freelancer_Step1_Personal.html");
+        exit;
+    }
 
-$stmt = $conn->prepare($sql);
 
-$stmt->execute([
-    $engagement_type,
-    $availability,
-    $hourly_rate,
-    $minimum_budget !== '' ? $minimum_budget : null,
-    $freelancer_id
-]);
+    
 
-// Continue to Skills & Services
-header("Location: ../frondend/09_Skills_And_Services.html");
-exit;
+    // Update freelancer preferences
+    $sql = "UPDATE dbo.FREELANCERS
+            SET engagement_type = ?,
+                availability = ?,
+                hourly_rate = ?,
+                minimum_budget = ?
+            WHERE freelancer_id = ?";
+
+    $stmt = $conn->prepare($sql);
+    $stmt->execute([
+        $engagement_type,
+        $availability,
+        $hourly_rate,
+        $minimum_budget !== '' ? $minimum_budget : null,
+        $freelancer_id
+    ]);
+
+    // Continue to Skills & Services
+    header("Location: ../frondend/09_Skills_And_Services.html");
+    exit;
+} catch (PDOException $e) {
+    error_log($e->getMessage());
+    exit("Preferences could not be saved. Please try again.");
+}
 ?>
