@@ -9,7 +9,13 @@ if (
     !isset($_SESSION['user_id']) ||
     $_SESSION['role'] !== 'FREELANCER'
 ) {
-    exit("Please log in as a freelancer.");
+        header("Location: ../frondend/02_Login_Role.html");
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header("Location: ../frondend/09_Skills_And_Services.html");
+    exit;
 }
 
 $freelancer_id = (int) $_SESSION['user_id'];
@@ -23,14 +29,31 @@ if (!is_array($skills)) {
 
 // Check if at least one skill was selected
 if (empty($skills)) {
-    exit("Please select at least one skill.");
+    foreach ($skills as $skill_id) {
+    if ($skill_id < 1) {
+        exit("Invalid skill selected. <a href='javascript:history.back()'>Go back</a>");
+    }
 }
 
-// Validate skill IDs
-$skills = array_unique(array_map('intval', $skills));
+try {
+    // Ensure Step 1 created the FREELANCERS profile row first (avoids FK error)
+    $checkStmt = $conn->prepare("SELECT freelancer_id FROM dbo.FREELANCERS WHERE freelancer_id = ?");
+    $checkStmt->execute([$freelancer_id]);
+    if (!$checkStmt->fetch()) {
+        header("Location: ../frondend/06_Freelancer_Step1_Personal.html");
+        exit;
+    }
 
-foreach ($skills as $skill_id) {
-    if ($skill_id < 1 || $skill_id > 10) {
+    // Verify selected IDs exist in AI_SKILLS
+    $validSkillIds = $conn->query("SELECT skill_id FROM dbo.AI_SKILLS")->fetchAll(PDO::FETCH_COLUMN);
+    $validSkillMap = array_flip(array_map('intval', $validSkillIds));
+    foreach ($skills as $skill_id) {
+        if (!isset($validSkillMap[$skill_id])) {
+            exit("Invalid skill selected. <a href='javascript:history.back()'>Go back</a>");
+        }
+    }
+
+    $conn->beginTransaction();
         exit("Invalid skill selected.");
     }
 }

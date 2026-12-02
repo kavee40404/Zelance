@@ -58,13 +58,13 @@ try {
     // 4. Get average rating from Part B scalar function and total review count
     $sql = "SELECT
                 ISNULL(dbo.fn_calculate_freelancer_avg_rating(?), 0.0) AS avg_rating,
-                (SELECT COUNT(*) FROM REVIEWS WHERE reviewee_user_id = ?) AS review_count";
+                (SELECT COUNT(*) FROM REVIEWS WHERE reviewee_id = ?) AS review_count";
     $stmt = $conn->prepare($sql);
     $stmt->execute([$user_id, $user_id]);
     $rating_stats = $stmt->fetch();
 
     // 5. Sum paid payments for this freelancer (falls back to FREELANCERS.total_earned if needed)
-    $sql = "SELECT ISNULL(SUM(CASE WHEN pay.payment_status = 'PAID' THEN pay.amount ELSE 0 END), 0.00) AS paid_sum
+    $sql = "SELECT ISNULL(SUM(CASE WHEN pay.payment_status IN ('paid' , 'COMPLETED') THEN pay.amount ELSE 0 END), 0.00) AS paid_sum
             FROM ASSIGNMENTS a
             LEFT JOIN PAYMENTS pay ON a.assignment_id = pay.assignment_id
             WHERE a.freelancer_id = ?";

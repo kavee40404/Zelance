@@ -9,7 +9,11 @@ if (
     !isset($_SESSION['user_id']) ||
     $_SESSION['role'] !== 'FREELANCER'
 ) {
-    header("Location: ../frondend/01_Login.html");
+    header("Location: ../frondend/02_Login_Role.html");
+    exit;
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header("Location: ../frondend/08_Freelancer_Step3_Preferences.html");
     exit;
 }
 
@@ -34,6 +38,14 @@ if (
         $minimum_budget < 50 ||
         $minimum_budget > 50000
     )
+// Ensure Step 1 created the FREELANCERS profile row first
+$checkStmt = $conn->prepare("SELECT freelancer_id FROM dbo.FREELANCERS WHERE freelancer_id = ?");
+$checkStmt->execute([$freelancer_id]);
+if (!$checkStmt->fetch()) {
+    header("Location: ../frondend/06_Freelancer_Step1_Personal.html");
+    exit;
+}
+
 ) {
     exit("Please enter a valid minimum project budget.");
 }

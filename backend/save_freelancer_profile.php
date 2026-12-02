@@ -6,7 +6,12 @@ if (
     !isset($_SESSION['user_id']) ||
     $_SESSION['role'] !== 'FREELANCER'
 ) {
-    header("Location: ../frondend/01_Login.html");
+        header("Location: ../frondend/02_Login_Role.html");
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header("Location: ../frondend/06_Freelancer_Step1_Personal.html");
     exit;
 }
 
@@ -22,8 +27,8 @@ $tagline   = trim($_POST['tagline'] ?? '');
 $bio       = trim($_POST['bio'] ?? '');
 $location  = trim($_POST['location'] ?? '');
 
-if ($full_name === '') {
-    die("Full name is required.");
+if ($full_name === '' || $tagline === '' || $location === '') {
+    die("Full name, professional headline, and location are required. <a href='javascript:history.back()'>Go back</a>");
 }
 
 try {
