@@ -22,7 +22,7 @@
     <h1 class="title">Education &amp; Credentials</h1>
     <p class="subtext">Add degrees and verify technical experience.</p>
 
-    <!-- Connecting database here: this form saves degree, institution, graduation_year, and portfolio_url into the FREELANCER_EDUCATION table. -->
+    <!-- Connecting database here: this form updates university, years_experience, and github_url in the FREELANCERS table. -->
     <form method="post" action="../backend/save_freelancer_education.php">
       <div class="form-group">
         <label class="label">Degree / Academic Qualification</label>
@@ -42,7 +42,7 @@
         <label class="label">Years of Practical AI Experience</label>
         <div class="input-box">
           <input type="number" name="experience_years" 
-                  min="0" step="0.1">
+                  min="0" step="1">
         </div>
       </div>
 

@@ -191,7 +191,7 @@
         <div class="form-group mt-12">
           <label class="label">Your Budget Amount (LKR — Any Amount)</label>
           <div class="input-box">
-            <input type="number" name="bid_amount" id="bid-amount-input" value="1500" min="1" step="any" required>
+            <input type="number" name="bid_amount" id="bid-amount-input" value="1500" min="10" step="any" required>
           </div>
         </div>
 
@@ -644,7 +644,7 @@
         return;
       }
 
-      if (!(bidAmount > 0)) {
+      if (bidAmount < 10) {
         statusEl.innerHTML = '<strong>Please enter a valid budget amount in LKR.</strong>';
         return;
       }

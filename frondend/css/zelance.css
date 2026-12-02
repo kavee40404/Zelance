@@ -1506,6 +1506,66 @@ body.dashboard-layout {
   font-weight: 700;
 }
 
+.side-nav {
+  width: 260px;
+  background: var(--sidebar-dark);
+  color: #FAF8F5;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.main-area {
+  flex: 1;
+  padding: 36px 40px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.feed-card {
+  background: var(--card-bg);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 24px;
+  padding: 28px 32px;
+  box-shadow: 0 16px 40px -10px rgba(37, 33, 30, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 1024px) {
+  .kpi-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  body.dashboard-layout {
+    flex-direction: column;
+  }
+
+  .side-nav {
+    width: 100%;
+  }
+
+  .main-area {
+    padding: 24px 20px;
+  }
+
+  .kpi-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* 14. Part C extra styles (pages 11, 12, 15) */
 
 .proposal-card-top {
