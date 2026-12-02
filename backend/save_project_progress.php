@@ -45,12 +45,12 @@ try {
             exit;
         }
 
-        if (!($bidAmount < 10)) {
-            ob_clean();
-            http_response_code(400);
-            echo json_encode(['error' => ''Proposal budget amount must be at least LKR 10.00.'']);
-            exit;
-        }
+             if ($bidAmount < 10) {
+         ob_clean();
+         http_response_code(400);
+         echo json_encode(['error' => 'Proposal budget amount must be at least LKR 10.00.']);
+         exit;
+     }
 
         if ($deliveryDays < 1) {
             ob_clean();
