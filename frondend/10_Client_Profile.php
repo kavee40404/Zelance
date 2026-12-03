@@ -70,7 +70,7 @@ if (!$client) {
         <div class="user-avatar-circle"><?php echo strtoupper(substr($client['full_name'], 0, 2)); ?></div>
         <span><?php echo htmlspecialchars($client['full_name']); ?></span>
       </div>
-      <a href="02_Login_Role.html" class="nav-link">Log Out</a>
+      <a href="../backend/logout.php" class="nav-link">Log Out</a>
     </nav>
   </header>
 
