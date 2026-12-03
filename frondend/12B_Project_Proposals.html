@@ -15,8 +15,9 @@
 
   <!-- 1. Top navigation bar with client links and corner profile badge -->
   <header class="top-nav">
-    <a href="01_Home_Landing.html" class="brand-wrap" aria-label="Zelance Home">
-      <img src="images/zelance_logo.png" alt="Zelance" class="zelance-brand-logo">
+    <a href="01_Home_Landing.html" class="brand-wrap">
+      <div class="star-icon"></div>
+      <span class="brand-title">Zelance</span>
     </a>
 
     <nav class="nav-links">
@@ -36,7 +37,7 @@
   <!-- 2. Main container showing the selected project and its incoming proposals -->
   <main class="stage-container">
     <div class="mb-20">
-      <a href="12_Client_Review_Proposals.html" class="nav-link">← Back to My Posted Projects</a>
+      <a href="12_Client_Review_Proposals.html" class="nav-link">&larr; Back to My Posted Projects</a>
     </div>
 
     <section class="mb-20">
@@ -51,22 +52,20 @@
     let lastProposalsSignature = '';
 
     // 2. Safely escape special characters before placing text into HTML
-    // 1. Build HTML entity strings using character code 38 (&) to avoid paste issues
-function escapeHtml(value) {
-  const amp = String.fromCharCode(38);
-  const lt = amp + 'lt;';
-  const gt = amp + 'gt;';
-  const quot = amp + 'quot;';
-  const apos = amp + '#39;';
+    function escapeHtml(value) {
+      const amp = String.fromCharCode(38);
+      const lt = amp + 'lt;';
+      const gt = amp + 'gt;';
+      const quot = amp + 'quot;';
+      const apos = amp + '#39;';
 
-  // 2. Replace special characters in safe order so & is escaped first
-  return String(value ?? '')
-    .replaceAll(amp, amp + 'amp;')
-    .replaceAll('<', lt)
-    .replaceAll('>', gt)
-    .replaceAll('"', quot)
-    .replaceAll("'", apos);
-}
+      return String(value ?? '')
+        .replaceAll(amp, amp + 'amp;')
+        .replaceAll('<', lt)
+        .replaceAll('>', gt)
+        .replaceAll('"', quot)
+        .replaceAll("'", apos);
+    }
 
     // 3. Format database date string as YYYY-MM-DD
     function formatDate(val) {
@@ -76,7 +75,7 @@ function escapeHtml(value) {
 
     // 4. Show waiting box when no proposals have arrived for this project yet
     function renderWaitingBox(projectTitle) {
-      const label = projectTitle ? ` for “${escapeHtml(projectTitle)}”` : '';
+      const label = projectTitle ? ` for &ldquo;${escapeHtml(projectTitle)}&rdquo;` : '';
       return `
         <div class="card-box mb-20">
           <h3 class="title card-title-sm">We'll wait for freelancers to send their proposals</h3>
@@ -85,7 +84,7 @@ function escapeHtml(value) {
       `;
     }
 
-    // 5. Build one proposal card with LKR bid, delivery days, and Accept / View Progress buttons
+    // 5. Build one proposal card with LKR bid, delivery days, and Accept / View Progress / Complete Payment actions
     function renderProposalCard(pr, idx) {
       const topClass = idx === 0 ? 'proposal-card-top' : '';
       const priceClass = idx === 0 ? 'price-highlight' : 'price-regular';
@@ -106,7 +105,7 @@ function escapeHtml(value) {
           <div class="proposal-header">
             <div>
               <h4 class="title card-title-sm">${escapeHtml(pr.freelancer_name || ('Freelancer #' + pr.freelancer_id))}</h4>
-              <p class="subtext">Proposal #${Number(pr.proposal_id)} • Project #${pid} • Status: <strong>${escapeHtml(pr.proposal_status || 'PENDING')}</strong></p>
+              <p class="subtext">Proposal #${Number(pr.proposal_id)} &bull; Project #${pid} &bull; Status: <strong>${escapeHtml(pr.proposal_status || 'PENDING')}</strong></p>
             </div>
 
             <div>
@@ -115,16 +114,17 @@ function escapeHtml(value) {
             </div>
           </div>
 
-          ${msgText ? `<p class="subtext proposal-body">“${escapeHtml(msgText)}”</p>` : ''}
+          ${msgText ? `<p class="subtext proposal-body">&ldquo;${escapeHtml(msgText)}&rdquo;</p>` : ''}
 
-          <div class="proposal-actions">
+          <div class="proposal-actions" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
             ${pr.proposal_status === 'ACCEPTED'
               ? `<span class="subtext"><strong>Accepted</strong></span>
-                 <a href="15_Project_Progress.html?project_id=${pid}" class="btn-accept">View Progress →</a>`
+                 <a href="15_Project_Progress.html?project_id=${pid}" class="btn-accept">View Progress &rarr;</a>
+                 <a href="16_payment.html?project_id=${pid}" class="btn-terracotta">Complete Payment &rarr;</a>`
               : `<form method="post" action="../backend/accept_proposal.php">
                    <input type="hidden" name="proposal_id" value="${Number(pr.proposal_id)}">
                    <input type="hidden" name="project_id" value="${pid}">
-                   <button type="submit" class="btn-accept">Accept Proposal & Fund Escrow →</button>
+                   <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
                  </form>`
             }
           </div>
@@ -210,9 +210,9 @@ function escapeHtml(value) {
           <div class="page-header-row">
             <div class="proposal-header">
               <div>
-                <p class="section-eyebrow">Project #${Number(activeProject.project_id)} • ${escapeHtml(activeProject.ai_area)} • ${escapeHtml(activeProject.project_status)}</p>
+                <p class="section-eyebrow">Project #${Number(activeProject.project_id)} &bull; ${escapeHtml(activeProject.ai_area)} &bull; ${escapeHtml(activeProject.project_status)}</p>
                 <h1 class="page-title">${escapeHtml(activeProject.project_title)}</h1>
-                <p class="page-subtext">Posted: ${escapeHtml(formatDate(activeProject.posted_date))} • Deadline: ${escapeHtml(formatDate(activeProject.deadline_date))} • ${proposals.length} Proposal(s)</p>
+                <p class="page-subtext">Posted: ${escapeHtml(formatDate(activeProject.posted_date))} &bull; Deadline: ${escapeHtml(formatDate(activeProject.deadline_date))} &bull; ${proposals.length} Proposal(s)</p>
               </div>
 
               <div>
@@ -241,3 +241,11 @@ function escapeHtml(value) {
 
 </body>
 </html>
+```[cite: 3]
+
+<Steps>
+  <Step subtitle="frondend/12_Client_Review_Proposals.html & frondend/12B_Project_Proposals.html" title="Save Both Files and Hard-Refresh">
+    Paste the two updated files into `frondend/`, save (`Ctrl + S`), and press `Ctrl + F5` in your browser[cite: 3, 7].
+    *Verification:* Open projects show **Available Proposals** and **View Proposals**, while locked/accepted projects show **Locked Project**, **See Progress**, and **Complete Payment** linking to `16_payment.html?project_id=...`[cite: 3, 5, 7].
+  </Step>
+</Steps>
