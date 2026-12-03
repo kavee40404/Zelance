@@ -36,6 +36,12 @@ if (!$client) {
     header("Location: 02_Login_Role.html");
     exit;
 }
+
+$projSql = "SELECT COUNT(*) AS project_count FROM PROJECTS WHERE client_id = ?";
+$projStmt = $conn->prepare($projSql);
+$projStmt->execute([$user_id]);
+$projRow = $projStmt->fetch();
+$projectCount = intval($projRow['project_count']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -90,7 +96,7 @@ if (!$client) {
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Projects Funded</span>
-        <div class="kpi-num">0 Projects</div>
+        <div class="kpi-num"><?php echo $projectCount; ?> <?php echo ($projectCount == 1) ? 'Project' : 'Projects'; ?></div>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Verification Status</span>
