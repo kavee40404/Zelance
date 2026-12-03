@@ -108,32 +108,34 @@
   </style>
 </head>
 
-<body>
+<body class="dashboard-layout">
 
-  <!-- 1. Top navigation bar for the freelancer workspace -->
-  <header class="top-nav">
-    <a href="01_Home_Landing.html" class="brand-wrap">
+  <!-- 1. Sidebar navigation for the freelancer workspace -->
+  <aside class="side-nav">
+    <a href="01_Home_Landing.html" class="brand-wrap brand-title-light">
       <div class="star-icon"></div>
-      <span class="brand-title">Zelance</span>
+      <span class="brand-title brand-title-light">Zelance</span>
     </a>
 
-    <nav class="nav-links">
-      <a href="13_Freelancer_Dashboard.html" class="nav-link">Dashboard</a>
-      <a href="14_Freelancer_Browse_Projects.html" class="nav-link active">Available Projects</a>
-      <a href="15_Project_Progress.html" class="nav-link" id="top-nav-progress-link">Project Progress</a>
-      <a href="09_Skills_And_Services.html" class="nav-link">Skills</a>
+    <div class="side-nav-links">
+      <a href="13_Freelancer_Dashboard.html">Overview Dashboard</a>
+      <a href="14_Freelancer_Browse_Projects.html" class="active">Browse AI Projects</a>
+      <a href="15_Project_Progress.html" id="top-nav-progress-link">Project Progress</a>
+      <a href="09_Skills_And_Services.html">My Skills</a>
+      <a href="../backend/logout.php" class="mt-20">Log Out</a>
+    </div>
 
-      <div class="user-pill">
-        <div class="user-avatar-circle" id="freelancer-corner-avatar">FL</div>
-        <span id="freelancer-corner-name">Freelancer Workspace</span>
+    <div class="admin-user-pill">
+      <div class="user-avatar-circle admin-avatar-bg" id="freelancer-corner-avatar">FL</div>
+      <div>
+        <div class="admin-user-title" id="freelancer-corner-name">Freelancer Workspace</div>
+        <div class="admin-user-sub">AI Specialist</div>
       </div>
-
-      <a href="../backend/logout.php" class="nav-link">Log Out</a>
-    </nav>
-  </header>
+    </div>
+  </aside>
 
   <!-- 2. Main container showing projects and active proposals for the freelancer -->
-  <main class="stage-container" id="freelancer-main-container">
+  <main class="main-area" id="freelancer-main-container">
     <div class="page-header-row">
       <p class="section-eyebrow" id="freelancer-id-label">Freelancer Workspace • Active Freelancer</p>
       <h1 class="page-title">Available Projects</h1>

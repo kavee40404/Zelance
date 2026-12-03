@@ -34,9 +34,12 @@
 
   <!-- Main Dashboard Area -->
   <main class="main-area">
-    <div>
-      <p class="section-eyebrow">Specialist Workspace &bull; Performance Overview</p>
-      <h1 class="page-title">Welcome back, ...</h1>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <p class="section-eyebrow">Specialist Workspace &bull; Performance Overview</p>
+        <h1 class="page-title">Welcome back, ...</h1>
+      </div>
+      <a href="15_Project_Progress.html" class="btn-terracotta">Update Project Progress &rarr;</a>
     </div>
 
     <!-- Connecting database here: This section loads proposal counts, contract status, average rating, and sum of payment amounts from backend/freelancer_dashboard.php. -->
@@ -52,6 +55,7 @@
         <span class="kpi-label">Active Contracts</span>
         <div class="kpi-num">--</div>
         <p class="subtext">Loading...</p>
+        <a href="15_Project_Progress.html" class="btn-secondary btn-small mt-12">Update Progress &rarr;</a>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Average Client Rating</span>
@@ -60,7 +64,7 @@
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Total Earnings</span>
-        <div class="kpi-num text-success">LKR--</div>
+        <div class="kpi-num text-success">LKR --</div>
         <p class="subtext">Completed Projects</p>
       </div>
     </div>
@@ -107,7 +111,7 @@
         kpiCards[2].querySelector('.subtext').textContent = 'Based on ' + data.kpis.review_count + ' Reviews';
 
         kpiCards[3].querySelector('.kpi-num').textContent =
-          'LKR' + data.kpis.total_earnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          'LKR ' + data.kpis.total_earnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
         // Replace loading placeholder with live open projects
         const feedCard = document.querySelector('.feed-card');
@@ -146,7 +150,7 @@
           meta.className = 'subtext mt-6';
           meta.textContent =
             project.company_name +
-            ' • Fixed Price: LKR' +
+            ' • Fixed Price: LKR ' +
             project.budget.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
             ' • ' + project.proposal_count + ' Proposals';
 

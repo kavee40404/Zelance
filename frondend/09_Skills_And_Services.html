@@ -15,63 +15,79 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
 </head>
-<body class="center-layout">
+<body class="dashboard-layout">
 
-  <main class="skills-box">
-    <div class="stepper">Specialist Profile &bull; Skills &amp; Services</div>
-    <h1 class="title">Select Verified AI Skills</h1>
-    <p class="subtext">These skills match your profile with client project advertisements.</p>
+  <!-- Sidebar Navigation -->
+  <aside class="side-nav">
+    <a href="01_Home_Landing.html" class="brand-wrap brand-title-light">
+      <div class="star-icon"></div>
+      <span class="brand-title brand-title-light">Zelance</span>
+    </a>
+    <div class="side-nav-links">
+      <a href="13_Freelancer_Dashboard.html">Overview Dashboard</a>
+      <a href="14_Freelancer_Browse_Projects.html">Browse AI Projects</a>
+      <a href="15_Project_Progress.html">Project Progress</a>
+      <a href="09_Skills_And_Services.html" class="active">My Skills</a>
+      <a href="../backend/logout.php" class="mt-20">Log Out</a>
+    </div>
+  </aside>
 
-    <!-- Connecting database here: This form inserts records into the FREELANCER_SKILLS bridge table referencing the selected skill_id values from the AI_SKILLS table. -->
-    <form method="post" action="../backend/save_freelancer_skills.php">
-      
-<div class="skill-grid">
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="1"> scikit-learn
-  </label>
+  <main class="main-area" style="align-items:center; justify-content:center;">
+    <div class="skills-box">
+      <div class="stepper">Specialist Profile &bull; Skills &amp; Services</div>
+      <h1 class="title">Select Verified AI Skills</h1>
+      <p class="subtext">These skills match your profile with client project advertisements.</p>
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="2"> XGBoost
-  </label>
+      <!-- Connecting database here: This form inserts records into the FREELANCER_SKILLS bridge table referencing the selected skill_id values from the AI_SKILLS table. -->
+      <form method="post" action="../backend/save_freelancer_skills.php">
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="3"> PyTorch
-  </label>
+        <div class="skill-grid">
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="1"> scikit-learn
+          </label>
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="4"> TensorFlow
-  </label>
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="2"> XGBoost
+          </label>
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="5"> Hugging Face Transformers
-  </label>
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="3"> PyTorch
+          </label>
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="6"> spaCy
-  </label>
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="4"> TensorFlow
+          </label>
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="7"> YOLOv8
-  </label>
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="5"> Hugging Face Transformers
+          </label>
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="8"> OpenCV
-  </label>
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="6"> spaCy
+          </label>
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="9"> QLoRA Fine-Tuning
-  </label>
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="7"> YOLOv8
+          </label>
 
-  <label class="skill-checkbox-pill">
-    <input type="checkbox" name="skills[]" value="10"> Pandas &amp; NumPy
-  </label>
-</div>
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="8"> OpenCV
+          </label>
 
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="9"> QLoRA Fine-Tuning
+          </label>
 
-      <button type="submit" class="btn-next mt-20">
-        Save Skills &amp; Open Freelancer Dashboard <span>&rarr;</span>
-      </button>
-    </form>
+          <label class="skill-checkbox-pill">
+            <input type="checkbox" name="skills[]" value="10"> Pandas &amp; NumPy
+          </label>
+        </div>
+
+        <button type="submit" class="btn-next mt-20">
+          Save Skills &amp; Open Freelancer Dashboard <span>&rarr;</span>
+        </button>
+      </form>
+    </div>
   </main>
 
 </body>
