@@ -81,7 +81,7 @@ try {
 
     // 9. Load recent user accounts from dbo.USERS
     $recentUsers = $conn->query("
-        SELECT TOP 8
+                SELECT TOP 50
             user_id,
             full_name,
             email,
