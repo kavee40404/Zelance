@@ -71,7 +71,7 @@ VALUES
 ('Dinuka Samarasinghe', 'dinuka@zelance.dev',             'hash_demo_123', 'FREELANCER', 'ACTIVE'),
 
 -- 1 Admin (user_id 21)
-('System Admin',        'admin@zelance.dev',              'hash_demo_123', 'ADMIN',      'ACTIVE');
+('System Admin',        'admin@zelance.dev',              '$2y$10$j69glEiWUKZul/aE2PmGxOEQXAQRjExy/fgnI365ZI93F3PnUYXGi', 'ADMIN',      'ACTIVE');
 
 
 
@@ -544,7 +544,7 @@ GO
 
 
 GO
-
+-- Kaveesha's Part - Part A View
 CREATE VIEW vw_client_expenditure_summary AS
 SELECT 
     c.client_id,
