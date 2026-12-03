@@ -60,10 +60,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' || isset($_GET['proposal_id'])) {
         ");
         $stmt->execute([':id' => $proposal_id]);
 
-        // 7. Mark other pending proposals on this project as NOT_SELECTED so all freelancers see a choice was made
+        // 7. Mark other pending proposals on this project as rejected so all freelancers see a choice was made
         $otherStmt = $conn->prepare("
             UPDATE dbo.PROPOSALS
-            SET proposal_status = 'NOT_SELECTED'
+            SET proposal_status = 'REJECTED'
             WHERE project_id = :pid
               AND proposal_id <> :id
               AND UPPER(LTRIM(RTRIM(proposal_status))) = 'PENDING'
