@@ -64,9 +64,8 @@ $projectCount = intval($projRow['project_count']);
 
   <!-- Top Navigation Bar -->
   <header class="top-nav">
-    <a href="01_Home_Landing.html" class="brand-wrap">
-      <div class="star-icon"></div>
-      <span class="brand-title">Zelance</span>
+    <a href="01_Home_Landing.html" class="brand-wrap" aria-label="Zelance Home">
+      <img src="images/zelance_logo.png" alt="Zelance" class="zelance-brand-logo">
     </a>
     <nav class="nav-links">
       <a href="11_Client_Post_Project.html" class="nav-link">+ Post Project</a>
