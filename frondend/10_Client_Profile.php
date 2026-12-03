@@ -7,6 +7,21 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
+if (isset($_SESSION['role']) && $_SESSION['role'] == 'ADMIN') {
+    header("Location: 18_Admin_Dashboard.html");
+    exit;
+}
+
+if (isset($_SESSION['role']) && $_SESSION['role'] == 'FREELANCER') {
+    header("Location: 13_Freelancer_Dashboard.html");
+    exit;
+}
+
+if (isset($_SESSION['role']) && $_SESSION['role'] != 'CLIENT') {
+    header("Location: 02_Login_Role.html");
+    exit;
+}
+
 $user_id = $_SESSION['user_id'];
 
 $sql = "SELECT u.full_name, c.company_name, c.industry, c.company_address, c.verified_status, c.total_spent
@@ -16,6 +31,11 @@ $sql = "SELECT u.full_name, c.company_name, c.industry, c.company_address, c.ver
 $stmt = $conn->prepare($sql);
 $stmt->execute([$user_id]);
 $client = $stmt->fetch();
+
+if (!$client) {
+    header("Location: 02_Login_Role.html");
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
