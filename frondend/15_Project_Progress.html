@@ -9,11 +9,34 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
+  <style>
+    /* //1 Compact button style for toggling the same-page Payment & Payment Details card */
+    .btn-pay-sm {
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      line-height: 1.25;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    /* //2 Same-page card shown below the progress card when Payment & Payment Details is clicked */
+    .same-page-payment-card {
+      margin-top: 16px;
+      padding: 18px 20px;
+      background: #faf8f5;
+      border: 1px solid #e5ddd0;
+      border-left: 4px solid #b76e50;
+      border-radius: 12px;
+    }
+  </style>
 </head>
 
 <body>
 
-  <!-- 1. Top navigation bar with role-aware links and corner profile badge -->
+  <!-- //3 Top navigation bar with role-aware links and corner profile badge -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap" aria-label="Zelance Home">
       <img src="images/zelance_logo.png" alt="Zelance" class="zelance-brand-logo">
@@ -35,7 +58,7 @@
     </nav>
   </header>
 
-  <!-- 2. Main container showing role-scoped ongoing projects and per-project progress controls -->
+  <!-- //4 Main container showing role-scoped ongoing projects and per-project progress controls -->
   <main class="stage-container" id="progress-main-container">
     <div class="mb-20" id="back-link-row">
       <a href="12_Client_Review_Proposals.html" class="nav-link" id="back-link">&larr; Back to My Posted Projects</a>
@@ -49,7 +72,7 @@
   </main>
 
   <script>
-    // 1. Safely escape text before inserting into HTML
+    // //5 Safely escape text before inserting into HTML
     function escapeHtml(value) {
       const amp = String.fromCharCode(38);
       const lt = String.fromCharCode(60);
@@ -65,7 +88,7 @@
         .replaceAll(sq, amp + '#39;');
     }
 
-    // 2. Update top-right corner badge and navigation links based on active role
+    // //6 Update top-right corner badge and navigation links based on active role
     function applyRoleChrome(role, userId, fallbackName, fallbackCompany) {
       const cleanRole = String(role || '').toUpperCase();
       const postLink = document.getElementById('nav-post-project');
@@ -106,7 +129,7 @@
       document.getElementById('user-corner-name').textContent = displayLabel;
     }
 
-    // 3. Toggle the payment details box for a specific project card
+    // //7 Toggle the 3-field bank details box on a freelancer's project card
     window.togglePaymentBox = function (projectId) {
       const pid = Number(projectId);
       const box = document.getElementById(`payment-request-box-${pid}`);
@@ -118,7 +141,7 @@
       box.style.display = isHidden ? 'block' : 'none';
     };
 
-    // 4. Send payment details from the 3 separate text boxes anytime (paid after 100% completion)
+    // //8 Save freelancer bank details (3 separate fields) anytime with 100% completion notice
     window.sendPaymentRequestForProject = async function (projectId, proposalId, freelancerId) {
       const statusEl = document.getElementById(`progress-save-status-${projectId}`);
       const methodEl = document.getElementById(`payout-method-${projectId}`);
@@ -126,6 +149,7 @@
       const accNumEl = document.getElementById(`payout-account-num-${projectId}`);
       const holderEl = document.getElementById(`payout-holder-${projectId}`);
       const notesInput = document.getElementById(`progress-notes-${projectId}`);
+      const cardEl = document.getElementById(`ongoing-project-card-${projectId}`);
 
       const method = String(methodEl ? methodEl.value : 'BANK_TRANSFER').trim();
       const bankName = String(bankEl ? bankEl.value : '').trim();
@@ -141,12 +165,15 @@
 
       const paymentTag = `[PAYMENT REQUEST: Method=${method} | Bank=${bankName || '-'} | Account=${accountNumber || '-'} | Holder=${holderName || '-'} | Paid after 100% completion]`;
       const currentNotes = String(notesInput ? notesInput.value : '').trim();
-      const cleanedNotes = currentNotes.replace(/\n?\[PAYMENT REQUEST:[^\]]*\]/g, '').trim();
+      const cleanedNotes = currentNotes.replace(/\n?\[PAYMENT REQUEST:[^\]]*\]/gi, '').trim();
       const baseNotes = cleanedNotes || 'Payment details submitted for this project.';
       const mergedNotes = `${baseNotes}\n${paymentTag}`;
 
       if (notesInput) {
         notesInput.value = mergedNotes;
+      }
+      if (cardEl) {
+        cardEl.dataset.paymentTag = paymentTag;
       }
 
       const savedOk = await window.submitProjectProgressCard(null, projectId, proposalId, freelancerId, true);
@@ -163,20 +190,29 @@
       return savedOk;
     };
 
-    // 5. Submit progress (and optional payment request) for a specific project card by project_id
+    // //9 Submit progress update while preserving any previously saved payment tag
     window.submitProjectProgressCard = async function (formEl, projectId, proposalId, freelancerId, isPaymentRequest = false) {
       const statusEl = document.getElementById(`progress-save-status-${projectId}`);
       const pctInput = document.getElementById(`progress-percent-${projectId}`);
       const notesInput = document.getElementById(`progress-notes-${projectId}`);
       const urlInput = document.getElementById(`deliverable-url-${projectId}`);
+      const cardEl = document.getElementById(`ongoing-project-card-${projectId}`);
 
       const pct = Math.max(0, Math.min(100, Number(pctInput ? pctInput.value : 0)));
-      const notes = String(notesInput ? notesInput.value : '').trim();
+      let notes = String(notesInput ? notesInput.value : '').trim();
       const deliverableUrl = String(urlInput ? urlInput.value : '').trim();
 
       if (!notes) {
         if (statusEl) statusEl.innerHTML = '<strong>Please enter milestone &amp; progress notes before saving.</strong>';
         return false;
+      }
+
+      const savedPaymentTag = cardEl ? String(cardEl.dataset.paymentTag || '').trim() : '';
+      if (savedPaymentTag && !notes.includes('[PAYMENT REQUEST:')) {
+        notes = `${notes}\n${savedPaymentTag}`;
+        if (notesInput) {
+          notesInput.value = notes;
+        }
       }
 
       if (statusEl) {
@@ -227,7 +263,7 @@
       }
     };
 
-    // 6. Render one project card for the freelancer with 3 bank text boxes & updated button state
+    // //10 Render one project card for the freelancer with 3 separate bank detail inputs
     function renderFreelancerProjectCard(ap, progressRec, isHighlighted) {
       const pid = Number(ap.project_id);
       const propId = Number(ap.proposal_id);
@@ -246,13 +282,15 @@
         ? `${escapeHtml(companyVal)} (${escapeHtml(contactVal)})`
         : escapeHtml(companyVal || contactVal || 'Client Organization');
 
-      const hasPaymentSent = notes.includes('[PAYMENT REQUEST:');
+      const existingPaymentMatch = notes.match(/\[PAYMENT REQUEST:[^\]]*\]/i);
+      const savedTag = existingPaymentMatch ? existingPaymentMatch[0] : '';
+      const hasPaymentSent = Boolean(savedTag);
       const paymentBtnLabel = hasPaymentSent
         ? 'Payment Details Updated'
         : 'Request Payment';
 
       return `
-        <div class="card-box mb-20 ${isHighlighted ? 'proposal-card-top' : ''}" id="ongoing-project-card-${pid}">
+        <div class="card-box mb-20 ${isHighlighted ? 'proposal-card-top' : ''}" id="ongoing-project-card-${pid}" data-payment-tag="${escapeHtml(savedTag)}">
           <div class="proposal-header">
             <div>
               <p class="section-eyebrow">Approved Proposal #${propId} &bull; Project #${pid} &bull; ${escapeHtml(ap.ai_area || 'AI Project')}</p>
@@ -394,7 +432,18 @@
       `;
     }
 
-    // 7. Load project details, accepted proposals, and saved progress for the current role
+    // //11 Track whether the same-page Payment & Payment Details card is expanded in client view
+    let isClientPaymentCardOpen = false;
+
+    window.toggleClientSamePagePaymentCard = function () {
+      isClientPaymentCardOpen = !isClientPaymentCardOpen;
+      const cardEl = document.getElementById('client-same-page-payment-card');
+      if (cardEl) {
+        cardEl.style.display = isClientPaymentCardOpen ? 'block' : 'none';
+      }
+    };
+
+    // //12 Load project details, accepted proposals, and saved progress for the active role
     async function loadProjectProgress(isRefresh = false) {
       const container = document.getElementById('project-progress-view');
       const params = new URLSearchParams(window.location.search);
@@ -457,7 +506,7 @@
           applyRoleChrome('CLIENT', sessionUserId, clientInfo.name, clientInfo.company);
         }
 
-        // 8. Freelancer view: list ALL ongoing (ACCEPTED) projects for this freelancer so they can update project by project
+        // //13 Freelancer view: list all ongoing (ACCEPTED) projects for this freelancer
         if (effectiveRole === 'FREELANCER') {
           const activeFid = sessionUserId > 0 ? sessionUserId : queryFreelancerId;
           const allAccepted = Array.isArray(data.accepted_proposals) ? data.accepted_proposals : [];
@@ -497,7 +546,7 @@
           return;
         }
 
-        // 9. Client / read-only view for the selected project
+        // //14 Client view: show progress card and toggle a same-page Payment & Payment Details card
         const project = data.project;
         const accepted = data.accepted_proposal;
         const progress = data.progress;
@@ -539,26 +588,33 @@
           </div>
         `;
 
-        const clientPaymentBarHtml = `
-          <div class="card-box mb-20" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
-            <div>
-              <p class="section-eyebrow">Client Payment Bar (LKR)</p>
+        const rawNotes = progress ? String(progress.progress_notes || '') : '';
+        const payMatch = rawNotes.match(/\[PAYMENT REQUEST:([^\]]*)\]/i);
+        const paymentRequestText = payMatch ? payMatch[1].trim() : '';
+        const cleanNotesDisplay = rawNotes.replace(/\n?\[PAYMENT REQUEST:[^\]]*\]/gi, '').trim();
+        const submitterName = progress
+          ? escapeHtml(progress.freelancer_name || (accepted && accepted.freelancer_name) || 'Assigned Freelancer')
+          : '';
+
+        // //15 Same-page Payment & Payment Details card toggled by the button on the progress view
+        const samePagePaymentCardHtml = accepted
+          ? `
+            <div id="client-same-page-payment-card" class="same-page-payment-card" style="display:${isClientPaymentCardOpen ? 'block' : 'none'};">
+              <p class="section-eyebrow">Payment &amp; Freelancer Payment Details (LKR)</p>
               <p class="subtext mt-6">
-                ${progress && String(progress.progress_notes || '').match(/\[PAYMENT REQUEST:([^\]]*)\]/i)
-                  ? `<strong>Freelancer Payment Details Sent:</strong> ${escapeHtml(String(progress.progress_notes || '').match(/\[PAYMENT REQUEST:([^\]]*)\]/i)[1].trim())}`
-                  : 'No freelancer payment details sent yet. (Payment is completed after 100% project completion.)'}
+                ${paymentRequestText
+                  ? `<strong>Freelancer Payment Details:</strong> ${escapeHtml(paymentRequestText)}`
+                  : '<strong>Pending Stage Details:</strong> Freelancer has not uploaded payment details yet. Payment is released after 100% project completion.'}
               </p>
               <p class="subtext mt-6">
-                ${accepted
-                  ? `Agreed Amount: <strong>LKR ${Number(accepted.bid_amount || project.budget || 0).toFixed(2)}</strong> &bull; 5% platform fee is calculated automatically in checkout.`
-                  : 'Accept a freelancer proposal first before completing payment.'}
+                Agreed Amount: <strong>LKR ${Number(accepted.bid_amount || project.budget || 0).toFixed(2)}</strong> &bull; 5% platform fee is calculated automatically in checkout.
               </p>
+              <div class="mt-12" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <a href="16_payment.html?project_id=${Number(project.project_id)}" class="btn-terracotta btn-pay-sm">Complete Payment &rarr;</a>
+              </div>
             </div>
-            ${accepted
-              ? `<a href="16_payment.html?project_id=${Number(project.project_id)}" class="btn-terracotta">Complete Payment &rarr;</a>`
-              : ''}
-          </div>
-        `;
+          `
+          : '';
 
         if (!progress) {
           container.innerHTML = `
@@ -569,15 +625,23 @@
               <p class="subtext proposal-body">${accepted
                 ? 'The freelancer has been notified of proposal acceptance. Once the freelancer submits updates for this project, they will appear here live.'
                 : 'Accept a freelancer proposal first so the freelancer can start working and submitting progress updates.'}</p>
+
+              ${accepted
+                ? `
+                  <div class="mt-20" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="btn-terracotta btn-pay-sm" onclick="window.toggleClientSamePagePaymentCard()">
+                      Payment &amp; Payment Details
+                    </button>
+                  </div>
+                `
+                : ''
+              }
+
+              ${samePagePaymentCardHtml}
             </div>
-            ${clientPaymentBarHtml}
           `;
           return;
         }
-
-        const submitterName = escapeHtml(progress.freelancer_name || (accepted && accepted.freelancer_name) || 'Assigned Freelancer');
-        const rawNotes = String(progress.progress_notes || '');
-        const cleanNotesDisplay = rawNotes.replace(/\n?\[PAYMENT REQUEST:[^\]]*\]/gi, '').trim();
 
         container.innerHTML = `
           ${headerHtml}
@@ -589,21 +653,33 @@
               </div>
             </div>
 
-            <p class="subtext proposal-body">${escapeHtml(cleanNotesDisplay || 'Progress update submitted.')}</p>
+            <p class="subtext proposal-body" style="overflow-wrap:anywhere;">${escapeHtml(cleanNotesDisplay || 'Progress update submitted.')}</p>
 
             ${progress.deliverable_url
               ? `<p class="subtext mt-20"><strong>Deliverable:</strong> <a href="${escapeHtml(progress.deliverable_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(progress.deliverable_url)}</a></p>`
               : ''
             }
+
+            ${accepted
+              ? `
+                <div class="mt-20" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                  <button type="button" class="btn-terracotta btn-pay-sm" onclick="window.toggleClientSamePagePaymentCard()">
+                    Payment &amp; Payment Details
+                  </button>
+                </div>
+              `
+              : ''
+            }
+
+            ${samePagePaymentCardHtml}
           </div>
-          ${clientPaymentBarHtml}
         `;
       } catch (err) {
         container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading progress: ${escapeHtml(err.message)}</p></div>`;
       }
     }
 
-    // 10. Load on open and refresh every 6 seconds
+    // //16 Load on open and refresh every 6 seconds
     loadProjectProgress(false);
     setInterval(() => loadProjectProgress(true), 6000);
   </script>

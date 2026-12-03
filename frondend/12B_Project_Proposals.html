@@ -9,11 +9,34 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
+  <style>
+    /* //1 Compact Complete Payment button on accepted proposal cards */
+    .btn-pay-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      line-height: 1.2;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    /* //2 Small payment details card inside an accepted proposal card */
+    .inline-payout-card {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #faf8f5;
+      border: 1px solid #e5ddd0;
+      border-left: 4px solid #b76e50;
+      border-radius: 10px;
+    }
+  </style>
 </head>
 
 <body>
 
-  <!-- 1. Top navigation bar with client links and corner profile badge -->
+  <!-- //3 Top navigation bar with client links and corner profile badge -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap">
       <div class="star-icon"></div>
@@ -34,10 +57,10 @@
     </nav>
   </header>
 
-  <!-- 2. Main container showing the selected project and its incoming proposals -->
+  <!-- //4 Main container showing the selected project and its incoming proposals -->
   <main class="stage-container">
     <div class="mb-20">
-      <a href="12_Client_Review_Proposals.html" class="nav-link">&larr; Back to My Posted Projects</a>
+      <a href="12_Client_Review_Proposals.html" class="nav-link">← Back to My Posted Projects</a>
     </div>
 
     <section class="mb-20">
@@ -48,10 +71,11 @@
   </main>
 
   <script>
-    // 1. Store last proposals snapshot so we only redraw when something changes
+    // //5 Store last proposals snapshot and track which project's small payout card is open
     let lastProposalsSignature = '';
+    const openProposalPayoutIds = new Set();
 
-    // 2. Safely escape special characters before placing text into HTML
+    // //6 Safely escape special characters before placing text into HTML
     function escapeHtml(value) {
       const amp = String.fromCharCode(38);
       const lt = amp + 'lt;';
@@ -67,15 +91,67 @@
         .replaceAll("'", apos);
     }
 
-    // 3. Format database date string as YYYY-MM-DD
+    // //7 Format database date string as YYYY-MM-DD
     function formatDate(val) {
       if (!val) return 'TBD';
       return String(val).slice(0, 10);
     }
 
-    // 4. Show waiting box when no proposals have arrived for this project yet
+    // //8 Extract freelancer payment request text from saved progress_notes if present
+    function extractPaymentRequestText(notesVal) {
+      const raw = String(notesVal || '');
+      const match = raw.match(/\[PAYMENT REQUEST:([^\]]*)\]/i);
+      return match ? match[1].trim() : '';
+    }
+
+    // //9 Toggle the small payment details card for a specific project on this page
+    window.toggleProposalPayoutCard = async function (projectId) {
+      const pid = Number(projectId);
+      const cardEl = document.getElementById(`proposal-payout-card-${pid}`);
+      if (!cardEl) return;
+
+      const isOpen = cardEl.style.display === 'block';
+      if (isOpen) {
+        cardEl.style.display = 'none';
+        openProposalPayoutIds.delete(pid);
+        return;
+      }
+
+      cardEl.style.display = 'block';
+      openProposalPayoutIds.add(pid);
+      await loadProposalProjectPaymentDetails(pid);
+    };
+
+    // //10 Fetch freelancer payment details or display Pending Stage Details
+    async function loadProposalProjectPaymentDetails(projectId) {
+      const pid = Number(projectId);
+      const bodyEl = document.getElementById(`proposal-payout-details-text-${pid}`);
+      if (!bodyEl) return;
+
+      bodyEl.innerHTML = '<strong>Checking freelancer payment details...</strong>';
+
+      try {
+        const res = await fetch(`../backend/load_project_progress.php?project_id=${encodeURIComponent(pid)}`, {
+          cache: 'no-store'
+        });
+        const data = await res.json();
+
+        const notesText = data && data.progress ? data.progress.progress_notes : '';
+        const paymentText = extractPaymentRequestText(notesText);
+
+        if (paymentText) {
+          bodyEl.innerHTML = `<strong>Freelancer Payment Details:</strong> ${escapeHtml(paymentText)}`;
+        } else {
+          bodyEl.innerHTML = '<strong>Pending Stage Details:</strong> Freelancer has not uploaded payment details yet. Payment is released after 100% project completion.';
+        }
+      } catch (err) {
+        bodyEl.innerHTML = '<strong>Pending Stage Details:</strong> Freelancer has not uploaded payment details yet.';
+      }
+    }
+
+    // //11 Show waiting box when no proposals have arrived for this project yet
     function renderWaitingBox(projectTitle) {
-      const label = projectTitle ? ` for &ldquo;${escapeHtml(projectTitle)}&rdquo;` : '';
+      const label = projectTitle ? ` for “${escapeHtml(projectTitle)}”` : '';
       return `
         <div class="card-box mb-20">
           <h3 class="title card-title-sm">We'll wait for freelancers to send their proposals</h3>
@@ -84,7 +160,7 @@
       `;
     }
 
-    // 5. Build one proposal card with LKR bid, delivery days, and Accept / View Progress / Complete Payment actions
+    // //12 Build one proposal card with LKR bid, delivery days, and Accept / View Progress / Complete Payment actions
     function renderProposalCard(pr, idx) {
       const topClass = idx === 0 ? 'proposal-card-top' : '';
       const priceClass = idx === 0 ? 'price-highlight' : 'price-regular';
@@ -99,13 +175,28 @@
 
       const msgText = pr.cover_letter ?? pr.message ?? '';
       const pid = Number(pr.project_id);
+      const isAccepted = pr.proposal_status === 'ACCEPTED';
+      const isCardOpen = openProposalPayoutIds.has(pid);
+
+      const payoutCardHtml = isAccepted
+        ? `<div id="proposal-payout-card-${pid}" class="inline-payout-card" style="display:${isCardOpen ? 'block' : 'none'};">
+             <p class="section-eyebrow">Freelancer Payment Details • Project #${pid}</p>
+             <p class="subtext mt-6" id="proposal-payout-details-text-${pid}">
+               <strong>Pending Stage Details:</strong> Freelancer has not uploaded payment details yet. Payment is released after 100% project completion.
+             </p>
+             <div class="mt-12" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+               <a href="16_payment.html?project_id=${pid}" class="btn-terracotta btn-pay-sm">Go to Payment Checkout →</a>
+               <a href="15_Project_Progress.html?project_id=${pid}" class="btn-secondary btn-pay-sm">Open Progress & Payment Details</a>
+             </div>
+           </div>`
+        : '';
 
       return `
         <div class="card-box mb-20 ${topClass}">
           <div class="proposal-header">
             <div>
               <h4 class="title card-title-sm">${escapeHtml(pr.freelancer_name || ('Freelancer #' + pr.freelancer_id))}</h4>
-              <p class="subtext">Proposal #${Number(pr.proposal_id)} &bull; Project #${pid} &bull; Status: <strong>${escapeHtml(pr.proposal_status || 'PENDING')}</strong></p>
+              <p class="subtext">Proposal #${Number(pr.proposal_id)} • Project #${pid} • Status: <strong>${escapeHtml(pr.proposal_status || 'PENDING')}</strong></p>
             </div>
 
             <div>
@@ -114,25 +205,27 @@
             </div>
           </div>
 
-          ${msgText ? `<p class="subtext proposal-body">&ldquo;${escapeHtml(msgText)}&rdquo;</p>` : ''}
+          ${msgText ? `<p class="subtext proposal-body">“${escapeHtml(msgText)}”</p>` : ''}
 
           <div class="proposal-actions" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-            ${pr.proposal_status === 'ACCEPTED'
+            ${isAccepted
               ? `<span class="subtext"><strong>Accepted</strong></span>
-                 <a href="15_Project_Progress.html?project_id=${pid}" class="btn-accept">View Progress &rarr;</a>
-                 <a href="16_payment.html?project_id=${pid}" class="btn-terracotta">Complete Payment &rarr;</a>`
+                 <a href="15_Project_Progress.html?project_id=${pid}" class="btn-accept">View Progress →</a>
+                 <button type="button" class="btn-terracotta btn-pay-sm" onclick="window.toggleProposalPayoutCard(${pid})">Complete Payment</button>`
               : `<form method="post" action="../backend/accept_proposal.php">
                    <input type="hidden" name="proposal_id" value="${Number(pr.proposal_id)}">
                    <input type="hidden" name="project_id" value="${pid}">
-                   <button type="submit" class="btn-accept">Accept Proposal &amp; Fund Escrow &rarr;</button>
+                   <button type="submit" class="btn-accept">Accept Proposal & Fund Escrow →</button>
                  </form>`
             }
           </div>
+
+          ${payoutCardHtml}
         </div>
       `;
     }
 
-    // 6. Load this client's selected project and its proposals from load_client_proposals.php
+    // //13 Load this client's selected project and its proposals from load_client_proposals.php
     async function initProjectProposalsPage() {
       const container = document.getElementById('selected-project-proposals');
       const params = new URLSearchParams(window.location.search);
@@ -149,7 +242,7 @@
 
         const projects = baseData.projects || [];
 
-        // 7. Update top-right corner profile badge with client name and initials
+        // //14 Update top-right corner profile badge with client name and initials
         const clientName =
           baseData.client_name ||
           (projects.length > 0 ? projects[0].client_name : '') ||
@@ -171,7 +264,7 @@
           ? `${clientName} (${companyName})`
           : clientName;
 
-        // 8. Pick the requested project only from this client's own projects
+        // //15 Pick the requested project only from this client's own projects
         const activeProject =
           (requestedId > 0 ? projects.find(p => Number(p.project_id) === requestedId) : null) ||
           projects.find(p => Number(p.project_id) === Number(baseData.selected_project_id)) ||
@@ -183,7 +276,7 @@
           return;
         }
 
-        // 9. Fetch proposals belonging only to this client's selected project
+        // //16 Fetch proposals belonging only to this client's selected project
         const propRes = await fetch(
           `../backend/load_client_proposals.php?project_id=${encodeURIComponent(activeProject.project_id)}`,
           { cache: 'no-store' }
@@ -193,7 +286,7 @@
           pr => Number(pr.project_id) === Number(activeProject.project_id)
         );
 
-        // 10. Skip re-rendering if nothing changed since last poll
+        // //17 Skip re-rendering if nothing changed since last poll
         const signature = JSON.stringify({
           pid: Number(activeProject.project_id),
           status: activeProject.project_status,
@@ -205,14 +298,14 @@
         }
         lastProposalsSignature = signature;
 
-        // 11. Draw project header (without outer card border) followed by proposal cards
+        // //18 Draw project header followed by proposal cards
         container.innerHTML = `
           <div class="page-header-row">
             <div class="proposal-header">
               <div>
-                <p class="section-eyebrow">Project #${Number(activeProject.project_id)} &bull; ${escapeHtml(activeProject.ai_area)} &bull; ${escapeHtml(activeProject.project_status)}</p>
+                <p class="section-eyebrow">Project #${Number(activeProject.project_id)} • ${escapeHtml(activeProject.ai_area)} • ${escapeHtml(activeProject.project_status)}</p>
                 <h1 class="page-title">${escapeHtml(activeProject.project_title)}</h1>
-                <p class="page-subtext">Posted: ${escapeHtml(formatDate(activeProject.posted_date))} &bull; Deadline: ${escapeHtml(formatDate(activeProject.deadline_date))} &bull; ${proposals.length} Proposal(s)</p>
+                <p class="page-subtext">Posted: ${escapeHtml(formatDate(activeProject.posted_date))} • Deadline: ${escapeHtml(formatDate(activeProject.deadline_date))} • ${proposals.length} Proposal(s)</p>
               </div>
 
               <div>
@@ -229,23 +322,20 @@
             : proposals.map((pr, idx) => renderProposalCard(pr, idx)).join('')
           }
         `;
+
+        // //19 Refresh details for any payout card that was already open
+        openProposalPayoutIds.forEach(pid => {
+          loadProposalProjectPaymentDetails(pid);
+        });
       } catch (err) {
         container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading proposals: ${escapeHtml(err.message)}</p></div>`;
       }
     }
 
-    // 12. Load immediately and poll every 8 seconds for live updates
+    // //20 Load immediately and poll every 8 seconds for live updates
     initProjectProposalsPage();
     setInterval(initProjectProposalsPage, 8000);
   </script>
 
 </body>
 </html>
-```[cite: 3]
-
-<Steps>
-  <Step subtitle="frondend/12_Client_Review_Proposals.html & frondend/12B_Project_Proposals.html" title="Save Both Files and Hard-Refresh">
-    Paste the two updated files into `frondend/`, save (`Ctrl + S`), and press `Ctrl + F5` in your browser[cite: 3, 7].
-    *Verification:* Open projects show **Available Proposals** and **View Proposals**, while locked/accepted projects show **Locked Project**, **See Progress**, and **Complete Payment** linking to `16_payment.html?project_id=...`[cite: 3, 5, 7].
-  </Step>
-</Steps>
