@@ -26,9 +26,9 @@ try {
         $freelancerName = trim((string)($fnRow['full_name'] ?? ''));
     }
 
-    // 5. Load all progress rows from dbo.PROJECT_PROGRESS keyed by project_id
+    // 5. Load progress rows from dbo.PROJECT_PROGRESS scoped to active user when CLIENT or FREELANCER
     $allProgress = [];
-    $progStmt = $conn->query("
+    $progSql = "
         SELECT
             pp.progress_id,
             pp.project_id,
@@ -40,8 +40,19 @@ try {
             CONVERT(VARCHAR(19), pp.updated_at, 120) AS updated_at,
             u.full_name AS freelancer_name
         FROM dbo.PROJECT_PROGRESS pp
+        INNER JOIN dbo.PROJECTS p ON pp.project_id = p.project_id
         LEFT JOIN dbo.USERS u ON pp.freelancer_id = u.user_id
-    ");
+    ";
+    $progParams = [];
+    if ($sessionRole === 'CLIENT' && $sessionUserId > 0) {
+        $progSql .= " WHERE p.client_id = :prog_cid";
+        $progParams[':prog_cid'] = $sessionUserId;
+    } elseif ($freelancerIdFilter > 0) {
+        $progSql .= " WHERE pp.freelancer_id = :prog_fid";
+        $progParams[':prog_fid'] = $freelancerIdFilter;
+    }
+    $progStmt = $conn->prepare($progSql);
+    $progStmt->execute($progParams);
     foreach ($progStmt->fetchAll() as $pRow) {
         $pidKey = (string)intval($pRow['project_id']);
         $allProgress[$pidKey] = [
@@ -121,7 +132,7 @@ try {
     $progress = null;
 
     if ($projectId > 0) {
-        $projStmt = $conn->prepare("
+        $projSql = "
             SELECT
                 p.project_id,
                 p.client_id,
@@ -138,29 +149,37 @@ try {
             LEFT JOIN dbo.CLIENTS c ON p.client_id = c.client_id
             LEFT JOIN dbo.USERS u ON p.client_id = u.user_id
             WHERE p.project_id = :project_id
-        ");
-        $projStmt->execute([':project_id' => $projectId]);
+        ";
+        $projParams = [':project_id' => $projectId];
+        if ($sessionRole === 'CLIENT' && $sessionUserId > 0) {
+            $projSql .= " AND p.client_id = :proj_cid";
+            $projParams[':proj_cid'] = $sessionUserId;
+        }
+        $projStmt = $conn->prepare($projSql);
+        $projStmt->execute($projParams);
         $project = $projStmt->fetch() ?: null;
 
-        $oneAccStmt = $conn->prepare("
-            SELECT TOP 1
-                pr.proposal_id,
-                pr.project_id,
-                pr.freelancer_id,
-                pr.bid_amount,
-                pr.delivery_days,
-                pr.proposal_status,
-                u.full_name AS freelancer_name
-            FROM dbo.PROPOSALS pr
-            LEFT JOIN dbo.USERS u ON pr.freelancer_id = u.user_id
-            WHERE pr.project_id = :project_id
-              AND UPPER(LTRIM(RTRIM(pr.proposal_status))) = 'ACCEPTED'
-            ORDER BY pr.proposal_id DESC
-        ");
-        $oneAccStmt->execute([':project_id' => $projectId]);
-        $acceptedProposal = $oneAccStmt->fetch() ?: null;
+        if ($project !== null) {
+            $oneAccStmt = $conn->prepare("
+                SELECT TOP 1
+                    pr.proposal_id,
+                    pr.project_id,
+                    pr.freelancer_id,
+                    pr.bid_amount,
+                    pr.delivery_days,
+                    pr.proposal_status,
+                    u.full_name AS freelancer_name
+                FROM dbo.PROPOSALS pr
+                LEFT JOIN dbo.USERS u ON pr.freelancer_id = u.user_id
+                WHERE pr.project_id = :project_id
+                  AND UPPER(LTRIM(RTRIM(pr.proposal_status))) = 'ACCEPTED'
+                ORDER BY pr.proposal_id DESC
+            ");
+            $oneAccStmt->execute([':project_id' => $projectId]);
+            $acceptedProposal = $oneAccStmt->fetch() ?: null;
 
-        $progress = $allProgress[(string)$projectId] ?? null;
+            $progress = $allProgress[(string)$projectId] ?? null;
+        }
     }
 
     ob_clean();
