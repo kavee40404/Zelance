@@ -2,6 +2,11 @@
 session_start();
 require_once 'db_connect.php';
 
+if ($_SERVER['REQUEST_METHOD'] != 'POST') {
+    header("Location: ../frondend/02_Login_Role.html");
+    exit;
+}
+
 // 1. Get email, password, and role from the login form
 $email    = $_POST['email'];
 $password = $_POST['password_hash'];
