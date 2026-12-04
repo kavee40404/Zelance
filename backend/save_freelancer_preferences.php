@@ -25,21 +25,21 @@ $availability    = trim($_POST['availability'] ?? '');
 $hourly_rate     = $_POST['hourly_rate'] ?? '';
 $minimum_budget  = $_POST['minimum_budget'] ?? '';
 
-// Validate hourly rate
-if (!is_numeric($hourly_rate) || $hourly_rate < 10 || $hourly_rate > 500) {
-    exit("Please enter a valid hourly rate (10 to 500). <a href='javascript:history.back()'>Go back</a>");
+// Validate hourly rate (LKR)
+if (!is_numeric($hourly_rate) || $hourly_rate < 10 || $hourly_rate > 500000) {
+    exit("Please enter a valid hourly rate (LKR 10 to 500,000). <a href='javascript:history.back()'>Go back</a>");
 }
 
-// Validate minimum budget
+// Validate minimum budget (LKR)
 if (
     $minimum_budget !== '' &&
     (
         !is_numeric($minimum_budget) ||
         $minimum_budget < 50 ||
-        $minimum_budget > 50000
+        $minimum_budget > 10000000
     )
 ) {
-    exit("Please enter a valid minimum project budget (50 to 50000). <a href='javascript:history.back()'>Go back</a>");
+    exit("Please enter a valid minimum project budget (LKR 50 to 10,000,000). <a href='javascript:history.back()'>Go back</a>");
 }
 
 try {
