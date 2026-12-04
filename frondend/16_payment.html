@@ -1,321 +1,293 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zelance - Project Payment Checkout</title>
+  <title>Zelance - Complete Payment</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
-
   <style>
-    body.payment-page {
-      background: #F1EDE5;
-    }
-
-    .payment-page .stage-container {
-      max-width: 1150px;
-      margin: 45px auto;
-    }
-
-    .payment-page .page-title {
-      font-size: 42px;
-      letter-spacing: -1px;
-    }
-
-    .payment-page .card-box {
-      border-radius: 20px;
-      border: 1px solid #E2D8CC;
-      box-shadow: 0 8px 25px rgba(37, 33, 30, 0.05);
-      transition: 0.2s ease;
-    }
-
-    .payment-page .card-box:hover {
-      box-shadow: 0 12px 30px rgba(37, 33, 30, 0.08);
-    }
-
-    .payment-page .btn-terracotta {
-      border-radius: 12px;
-      min-height: 54px;
-      background: linear-gradient(135deg, #B76E50, #A15B40);
-      transition: 0.2s ease;
-    }
-
-    .payment-page .btn-terracotta:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 22px rgba(183, 110, 80, 0.25);
-    }
-
-    @media (max-width: 768px) {
-      .payment-page .page-title {
-        font-size: 32px;
-      }
-
-      .payment-page .card-box {
-        padding: 24px;
-      }
+    /* //1 Highlight box showing freelancer payment details if submitted on the progress page */
+    .freelancer-payout-note {
+      margin-top: 14px;
+      padding: 14px 16px;
+      background: #faf8f5;
+      border: 1px solid #e5ddd0;
+      border-left: 4px solid #b76e50;
+      border-radius: 10px;
     }
   </style>
 </head>
-<body class="payment-page">
 
+<body>
+
+  <!-- //2 Top navigation bar with client links and corner profile badge -->
   <header class="top-nav">
-    <a href="01_Home_Landing.html" class="brand-wrap" aria-label="Zelance Home">
-      <img src="images/zelance_logo.png" alt="Zelance" class="zelance-brand-logo">
+    <a href="01_Home_Landing.html" class="brand-wrap">
+      <div class="star-icon"></div>
+      <span class="brand-title">Zelance</span>
     </a>
 
-    <div class="stepper-row">
-      <div class="step-badge completed">
-        <span class="step-circle">&check;</span>
-        <span>1. Proposal Accepted</span>
-      </div>
-      <span class="stepper-separator">&mdash;&mdash;&mdash;</span>
-      <div class="step-badge active">
-        <span class="step-circle">2</span>
-        <span>2. Secure Deposit</span>
-      </div>
-      <span class="stepper-separator">&mdash;&mdash;&mdash;</span>
-      <div class="step-badge">
-        <span class="step-circle">3</span>
-        <span>3. Contract Active</span>
-      </div>
-    </div>
+    <nav class="nav-links">
+      <a href="11_Client_Post_Project.html" class="nav-link">+ Post Project</a>
+      <a href="12_Client_Review_Proposals.html" class="nav-link">My Projects</a>
+      <a href="15_Project_Progress.html" class="nav-link">Project Progress</a>
+      <a href="10_Client_Profile.php" class="nav-link">Profile</a>
 
-    <div class="user-pill">
-      <div class="user-avatar-circle" id="user-avatar">CL</div>
-      <span id="user-name">Client Workspace</span>
-    </div>
+      <div class="user-pill">
+        <div class="user-avatar-circle" id="client-corner-avatar">CL</div>
+        <span id="client-corner-name">Client Workspace</span>
+      </div>
+
+      <a href="02_Login_Role.html" class="nav-link">Log Out</a>
+    </nav>
   </header>
 
-  <!-- Main Content Stage -->
+  <!-- //3 Main checkout container for completing a single LKR payment for an accepted contract -->
   <main class="stage-container">
-    <div class="page-header-row">
-      <p class="section-eyebrow">Client Workspace &bull; Payment Checkout</p>
-      <h1 class="page-title">Fund Project Payment</h1>
-      <p class="page-subtext">Deposit project funds securely in LKR. A 5% platform fee is calculated in SQL Server and balances update automatically upon payment completion.</p>
+    <div class="mb-20">
+      <a href="12_Client_Review_Proposals.html" class="nav-link">← Back to My Posted Projects</a>
     </div>
 
-    <!-- Connecting database here: Submitting this form posts to ../backend/save_payment.php, calls dbo.fn_calculate_platform_fee, inserts/updates dbo.PAYMENTS, and fires trg_payment_update_balance. -->
-    <div class="post-layout-grid">
-      <!-- Payment Details Card -->
-      <div class="card-box">
-        <h2 class="title card-title-sm">Payment Method</h2>
-
-        <form method="post" action="../backend/save_payment.php" id="payment-form">
-          <input type="hidden" name="assignment_id" id="input-assignment-id" value="">
-          <input type="hidden" name="project_id" id="input-project-id" value="">
-          <input type="hidden" name="amount" id="input-amount" value="">
-
-          <div class="form-group mt-12">
-            <label class="label" for="contract-select">Select Project Contract</label>
-            <div class="input-box">
-              <select id="contract-select">
-                <option value="">Loading active contracts...</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label" for="payment_method">Payment Source</label>
-            <div class="input-box">
-              <select id="payment_method" name="payment_method" required>
-                <option value="BANK_TRANSFER" selected>Bank Direct Transfer (LKR Business Account)</option>
-                <option value="CARD">Credit / Debit Card (Visa / Mastercard)</option>
-                <option value="PLATFORM_BALANCE">Pre-Funded Platform Balance (LKR)</option>
-                <option value="CORPORATE_INVOICE">Corporate Monthly Billing Account</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label" for="billing_reference">Billing Reference / PO Number</label>
-            <div class="input-box">
-              <input type="text" id="billing_reference" name="billing_reference" placeholder="e.g. PO-2026-001">
-            </div>
-          </div>
-
-          <div class="form-group mt-12">
-            <label class="label" for="billing_contact">Authorized Billing Contact</label>
-            <div class="input-box">
-              <input type="text" id="billing_contact" name="billing_contact" placeholder="Enter billing contact name">
-            </div>
-          </div>
-
-          <button type="submit" class="btn-terracotta mt-20 w-full" id="pay-submit-btn" disabled>
-            Authorize Payment Deposit &rarr;
-          </button>
-
-          <p class="subtext mt-12 subtext-center" id="payment-status-note">
-            Funds are transferred to Zelance secure holding and protected until milestone approval.
-          </p>
-        </form>
+    <section class="mb-20">
+      <div class="page-header-row">
+        <p class="section-eyebrow">Client Checkout • Single Payment Lock (LKR)</p>
+        <h1 class="page-title">Complete Payment</h1>
+        <p class="page-subtext">Review your contract summary, freelancer payout details, and platform fee before authorizing payment.</p>
       </div>
 
-      <!-- Contract Summary Aside -->
-      <aside class="sidebar-wrapper">
-        <div class="summary-card">
-          <h2 class="title card-title-sm">Contract Payment Summary</h2>
-
-          <div class="project-header-snippet mt-12">
-            <h3 class="title feed-title" id="summary-project-title">Loading project...</h3>
-            <p class="subtext mt-6" id="summary-freelancer-info">Loading specialist details...</p>
-          </div>
-
-          <div class="price-list">
-            <div class="price-line-row">
-              <span>Agreed Specialist Proposal:</span>
-              <strong id="summary-amount">LKR 0.00</strong>
-            </div>
-            <div class="price-line-fee">
-              <span>Platform Service Fee (5%):</span>
-              <strong id="summary-fee">+LKR 0.00</strong>
-            </div>
-            <div class="price-line-subtle">
-              <span>Milestone Release Guarantee:</span>
-              <span>Included</span>
-            </div>
-            <div class="price-line-total">
-              <span>Total Payment Deposit:</span>
-              <span class="text-espresso" id="summary-total">LKR 0.00</span>
-            </div>
-          </div>
+      <div id="payment-checkout-view">
+        <div class="card-box mb-20">
+          <p class="subtext"><strong>Loading contract payment details...</strong></p>
         </div>
-      </aside>
-    </div>
+      </div>
+    </section>
   </main>
 
   <script>
-    let loadedAssignments = [];
+    // //4 Safely escape special characters before placing text into HTML
+    function escapeHtml(value) {
+      const amp = String.fromCharCode(38);
+      const lt = String.fromCharCode(60);
+      const gt = String.fromCharCode(62);
+      const quot = String.fromCharCode(34);
+      const apos = String.fromCharCode(39);
 
-    function formatLkr(value) {
-      return 'LKR ' + Number(value || 0).toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
+      return String(value ?? '')
+        .replaceAll(amp, amp + 'amp;')
+        .replaceAll('<', lt)
+        .replaceAll('>', gt)
+        .replaceAll('"', quot)
+        .replaceAll("'", apos);
     }
 
-    function applySelectedAssignment(item) {
-      const submitBtn = document.getElementById('pay-submit-btn');
-
-      if (!item) {
-        document.getElementById('input-assignment-id').value = '';
-        document.getElementById('input-project-id').value = '';
-        document.getElementById('input-amount').value = '';
-        document.getElementById('summary-project-title').textContent = 'No Active Contracts Found';
-        document.getElementById('summary-freelancer-info').textContent = 'Accept a proposal first to create a contract.';
-        document.getElementById('summary-amount').textContent = 'LKR 0.00';
-        document.getElementById('summary-fee').textContent = '+LKR 0.00';
-        document.getElementById('summary-total').textContent = 'LKR 0.00';
-        submitBtn.disabled = true;
-        return;
-      }
-
-      const amount = Number(item.agreed_amount || 0);
-      const fee = item.calculated_fee !== undefined && item.calculated_fee !== null
-        ? Number(item.calculated_fee)
-        : amount * 0.05;
-      const total = amount + fee;
-      const ratingText = item.avg_rating !== null && item.avg_rating !== undefined
-        ? 'Rating ' + Number(item.avg_rating).toFixed(1)
-        : 'New Specialist';
-      const paidBadge = Number(item.completed_payments || 0) > 0 ? ' (Paid)' : '';
-
-      document.getElementById('input-assignment-id').value = item.assignment_id;
-      document.getElementById('input-project-id').value = item.project_id;
-      document.getElementById('input-amount').value = amount.toFixed(2);
-
-      document.getElementById('summary-project-title').textContent =
-        '#' + item.project_id + ' - ' + item.project_title + paidBadge;
-      document.getElementById('summary-freelancer-info').textContent =
-        'Awarded Specialist: ' + (item.freelancer_name || 'Assigned Specialist') + ' • ' + ratingText;
-      document.getElementById('summary-amount').textContent = formatLkr(amount);
-      document.getElementById('summary-fee').textContent = '+' + formatLkr(fee);
-      document.getElementById('summary-total').textContent = formatLkr(total);
-
-      submitBtn.innerHTML = 'Authorize Payment Deposit - ' + formatLkr(total) + ' <span>&rarr;</span>';
-      submitBtn.disabled = false;
-
-      const billingContact = document.getElementById('billing_contact');
-      if (!billingContact.value && item.client_name) {
-        billingContact.value = item.company_name
-          ? item.client_name + ' (' + item.company_name + ')'
-          : item.client_name;
-      }
+    // //5 Extract freelancer payment request text from progress_notes if present
+    function extractPaymentRequestText(notesVal) {
+      const raw = String(notesVal || '');
+      const match = raw.match(/\[PAYMENT REQUEST:([^\]]*)\]/i);
+      return match ? match[1].trim() : '';
     }
 
-    async function loadPaymentCheckout() {
-      const params = new URLSearchParams(window.location.search);
-      const query = new URLSearchParams();
-      if (params.get('assignment_id')) query.set('assignment_id', params.get('assignment_id'));
-      if (params.get('project_id')) query.set('project_id', params.get('project_id'));
+    // //6 Build direct URL to Page 17 (17_Payment_Done.html)
+    function buildPage17Url(projectId, paymentId) {
+      const pid = Number(projectId || 0);
+      const payId = Number(paymentId || 0);
+      if (payId > 0 && pid > 0) return `17_Payment_Done.html?payment_id=${payId}&project_id=${pid}`;
+      if (payId > 0) return `17_Payment_Done.html?payment_id=${payId}`;
+      return `17_Payment_Done.html?project_id=${pid}`;
+    }
 
-      const url = '../backend/load_payment_data.php' + (query.toString() ? '?' + query.toString() : '');
+    // //7 Check if a COMPLETED payment already exists for this project_id and redirect to Page 17
+    async function redirectIfAlreadyPaid(projectId, assignmentsList) {
+      const pid = Number(projectId || 0);
+      if (!pid) return false;
+
+      if (Array.isArray(assignmentsList)) {
+        const paidMatch = assignmentsList.find(
+          item => Number(item.project_id || 0) === pid &&
+            String(item.payment_status || item.status || '').trim().toUpperCase() === 'COMPLETED'
+        );
+        if (paidMatch) {
+          window.location.replace(buildPage17Url(pid, paidMatch.payment_id));
+          return true;
+        }
+      }
 
       try {
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetch(`../backend/check_project_payment.php?project_id=${encodeURIComponent(pid)}`, {
+          cache: 'no-store'
+        });
+        if (!res.ok) return false;
+        const info = await res.json();
+        if (info && info.completed) {
+          window.location.replace(buildPage17Url(pid, info.payment_id));
+          return true;
+        }
+      } catch (e) {
+        // Continue if check endpoint is unavailable
+      }
+      return false;
+    }
+
+    // //8 Fetch saved freelancer payment details from load_project_progress.php if available
+    async function fetchSavedFreelancerPaymentDetails(projectId) {
+      const pid = Number(projectId || 0);
+      if (!pid) return '';
+
+      try {
+        const res = await fetch(`../backend/load_project_progress.php?project_id=${encodeURIComponent(pid)}`, {
+          cache: 'no-store'
+        });
+        const data = await res.json();
+        const notes = data && data.progress ? data.progress.progress_notes : '';
+        return extractPaymentRequestText(notes);
+      } catch (e) {
+        return '';
+      }
+    }
+
+    // //9 Load assignment details from load_payment_data.php and render the checkout form
+    async function initPaymentCheckout() {
+      const container = document.getElementById('payment-checkout-view');
+      const params = new URLSearchParams(window.location.search);
+      const requestedProjectId = Number(params.get('project_id') || 0);
+      const requestedAssignmentId = Number(params.get('assignment_id') || 0);
+
+      try {
+        const res = await fetch('../backend/load_payment_data.php', { cache: 'no-store' });
         const data = await res.json();
 
         if (data.error) {
-          document.getElementById('summary-project-title').textContent = 'Error Loading Contracts';
-          document.getElementById('summary-freelancer-info').textContent = data.error;
+          container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error: ${escapeHtml(data.error)}</p></div>`;
           return;
         }
 
-        const displayName = data.client_name || 'Client Workspace';
-        const initials = displayName
+        // //10 Update top-right corner profile badge
+        const clientName = data.client_name || 'Client Workspace';
+        const companyName = data.company_name || '';
+        const initials = String(clientName)
           .trim()
           .split(/\s+/)
           .filter(Boolean)
           .slice(0, 2)
-          .map(p => p[0].toUpperCase())
+          .map(part => part[0].toUpperCase())
           .join('') || 'CL';
 
-        document.getElementById('user-avatar').textContent = initials;
-        document.getElementById('user-name').textContent = data.company_name
-          ? displayName + ' (' + data.company_name + ')'
-          : displayName;
+        document.getElementById('client-corner-avatar').textContent = initials;
+        document.getElementById('client-corner-name').textContent = companyName
+          ? `${clientName} (${companyName})`
+          : clientName;
 
-        loadedAssignments = Array.isArray(data.assignments) ? data.assignments : [];
-        const selectEl = document.getElementById('contract-select');
+        // //11 Locate matching contract assignment by project_id or assignment_id
+        const assignments = Array.isArray(data.assignments) ? data.assignments : [];
+        const selected =
+          (requestedAssignmentId > 0 ? assignments.find(a => Number(a.assignment_id) === requestedAssignmentId) : null) ||
+          (requestedProjectId > 0 ? assignments.find(a => Number(a.project_id) === requestedProjectId) : null) ||
+          assignments[0] ||
+          null;
 
-        if (!loadedAssignments.length) {
-          selectEl.innerHTML = '<option value="">No contracts available</option>';
-          applySelectedAssignment(null);
+        if (!selected) {
+          container.innerHTML = `
+            <div class="card-box mb-20">
+              <h2 class="title card-title-sm">No Payable Contract Found</h2>
+              <p class="subtext proposal-body">Accept a freelancer proposal first so a contract assignment is available for payment.</p>
+              <div class="mt-20">
+                <a href="12_Client_Review_Proposals.html" class="btn-accept">Back to My Posted Projects →</a>
+              </div>
+            </div>
+          `;
           return;
         }
 
-        const selectedId = data.selected_assignment
-          ? Number(data.selected_assignment.assignment_id)
-          : Number(loadedAssignments[0].assignment_id);
+        const pid = Number(selected.project_id || requestedProjectId || 0);
+        const aid = Number(selected.assignment_id || requestedAssignmentId || 0);
 
-        selectEl.innerHTML = '';
-        loadedAssignments.forEach(row => {
-          const opt = document.createElement('option');
-          const paidLabel = Number(row.completed_payments || 0) > 0 ? ' [Paid]' : ' [Unpaid]';
-          opt.value = row.assignment_id;
-          opt.textContent = '#ASSIGN-' + Number(row.assignment_id) + ' - ' + row.project_title +
-            ' (' + formatLkr(row.agreed_amount) + ')' + paidLabel;
-          if (Number(row.assignment_id) === selectedId) {
-            opt.selected = true;
-          }
-          selectEl.appendChild(opt);
-        });
+        // //12 Prevent paying again if already completed in dbo.PAYMENTS
+        const alreadyPaid = await redirectIfAlreadyPaid(pid, assignments);
+        if (alreadyPaid) return;
 
-        const initial = loadedAssignments.find(r => Number(r.assignment_id) === selectedId) || loadedAssignments[0];
-        applySelectedAssignment(initial);
+        const amountNum = Number(selected.agreed_amount || selected.budget || 0);
+        const feeNum = Number((amountNum * 0.05).toFixed(2));
+        const freelancerDetailsText = await fetchSavedFreelancerPaymentDetails(pid);
 
-        selectEl.addEventListener('change', function () {
-          const chosen = loadedAssignments.find(r => Number(r.assignment_id) === Number(this.value));
-          applySelectedAssignment(chosen || null);
-        });
+        // //13 Render checkout summary and POST form to ../backend/save_payment.php
+        container.innerHTML = `
+          <div class="card-box mb-20 proposal-card-top">
+            <div class="proposal-header">
+              <div>
+                <p class="section-eyebrow">Project #${pid} • Assignment #${aid}</p>
+                <h2 class="title card-title-sm mt-6">${escapeHtml(selected.project_title || ('Project #' + pid))}</h2>
+                <p class="subtext mt-6">
+                  Freelancer: <strong>${escapeHtml(selected.freelancer_name || 'Assigned Freelancer')}</strong>
+                </p>
+              </div>
+
+              <div>
+                <div class="page-title price-highlight">LKR ${amountNum.toFixed(2)}</div>
+                <p class="subtext">Agreed Contract Amount</p>
+              </div>
+            </div>
+
+            <div class="freelancer-payout-note">
+              <p class="section-eyebrow">Freelancer Payout Details</p>
+              <p class="subtext mt-6">
+                ${freelancerDetailsText
+                  ? `<strong>${escapeHtml(freelancerDetailsText)}</strong>`
+                  : '<strong>Pending Stage Details:</strong> Freelancer has not uploaded payment details yet. You can still complete payment or check progress first.'}
+              </p>
+            </div>
+
+            <p class="subtext mt-12">
+              Estimated Platform Fee (5%): <strong>LKR ${feeNum.toFixed(2)}</strong> • Total Payable: <strong>LKR ${amountNum.toFixed(2)}</strong>
+            </p>
+
+            <form method="post" action="../backend/save_payment.php" class="mt-20" id="complete-payment-form">
+              <input type="hidden" name="assignment_id" value="${aid}">
+              <input type="hidden" name="project_id" value="${pid}">
+              <input type="hidden" name="amount" value="${amountNum.toFixed(2)}">
+
+              <div class="form-group">
+                <label class="label" for="payment_method">Payment Method</label>
+                <div class="input-box">
+                  <select id="payment_method" name="payment_method">
+                    <option value="BANK_TRANSFER">Bank Transfer (LKR)</option>
+                    <option value="ONLINE_TRANSFER">Online Transfer</option>
+                    <option value="CARD">Debit / Credit Card</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="mt-20" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <button type="submit" class="btn-terracotta" id="submit-payment-btn">
+                  Complete Payment (LKR ${amountNum.toFixed(2)}) →
+                </button>
+                <a href="15_Project_Progress.html?project_id=${pid}" class="btn-secondary">
+                  View Project Progress
+                </a>
+              </div>
+            </form>
+          </div>
+        `;
+
+        // //14 Disable submit button immediately on click to prevent accidental double clicks
+        const formEl = document.getElementById('complete-payment-form');
+        const submitBtn = document.getElementById('submit-payment-btn');
+        if (formEl && submitBtn) {
+          formEl.addEventListener('submit', () => {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Processing Payment...';
+          });
+        }
       } catch (err) {
-        document.getElementById('summary-project-title').textContent = 'Connection Error';
-        document.getElementById('summary-freelancer-info').textContent = err.message;
+        container.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading payment details: ${escapeHtml(err.message)}</p></div>`;
       }
     }
 
-    loadPaymentCheckout();
+    // //15 Initialize checkout page on load
+    initPaymentCheckout();
   </script>
 
 </body>
