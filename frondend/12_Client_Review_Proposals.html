@@ -33,7 +33,7 @@
       border: 1px solid #6ee7b7;
     }
 
-    /* //2 Compact Complete Payment button on each locked project card */
+    /* //2 Compact button style for Complete Payment and Payment Done */
     .btn-pay-sm {
       padding: 6px 11px;
       font-size: 0.8rem;
@@ -43,9 +43,10 @@
       align-items: center;
       gap: 4px;
       cursor: pointer;
+      text-decoration: none;
     }
 
-    /* //3 Small payment details card shown inside a project card when Complete Payment is clicked */
+    /* //3 Small payment details card shown inside a project card before payment is completed */
     .inline-payout-card {
       margin-top: 14px;
       padding: 14px 16px;
@@ -98,9 +99,10 @@
   </main>
 
   <script>
-    // //6 Store latest project snapshot and remember which project's small payment card is open
+    // //6 Store project snapshot, open payout cards, and completed payment status per project
     let lastProjectsSignature = '';
     const openPayoutProjectIds = new Set();
+    const completedPaymentByProject = {};
 
     // //7 Safely escape text before inserting into HTML
     function escapeHtml(value) {
@@ -131,9 +133,86 @@
       return match ? match[1].trim() : '';
     }
 
-    // //10 Toggle the small freelancer payment details card on a specific project
+    // //10 Build direct link to Page 17 receipt (17_Payment_Done.html)
+    function getPaymentDoneUrl(projectId, paymentId) {
+      const pid = Number(projectId);
+      const payId = Number(paymentId || 0);
+      return payId > 0
+        ? `17_Payment_Done.html?payment_id=${payId}&project_id=${pid}`
+        : `17_Payment_Done.html?project_id=${pid}`;
+    }
+
+    // //11 Check completed payment status from load_payment_data.php or check_project_payment.php
+    async function syncCompletedPayments(projects) {
+      const lockedIds = projects
+        .filter(p => {
+          const st = String(p.project_status || '').trim().toUpperCase();
+          return st === 'IN_PROGRESS' || st === 'COMPLETED' || Number(p.accepted_freelancer_id || 0) > 0;
+        })
+        .map(p => Number(p.project_id));
+
+      let changed = false;
+
+      // //12 First check load_payment_data.php if it includes payment_status / payment_id
+      try {
+        const payRes = await fetch('../backend/load_payment_data.php', { cache: 'no-store' });
+        if (payRes.ok) {
+          const payData = await payRes.json();
+          const list = Array.isArray(payData.assignments) ? payData.assignments : (Array.isArray(payData.payments) ? payData.payments : []);
+          list.forEach(item => {
+            const pid = Number(item.project_id || 0);
+            const status = String(item.payment_status || item.status || '').trim().toUpperCase();
+            if (pid > 0 && status === 'COMPLETED') {
+              const payId = Number(item.payment_id || 0);
+              const nextVal = { done: true, paymentId: payId };
+              if (JSON.stringify(completedPaymentByProject[pid] || null) !== JSON.stringify(nextVal)) {
+                completedPaymentByProject[pid] = nextVal;
+                changed = true;
+              }
+            }
+          });
+        }
+      } catch (e) {
+        // Fallback below
+      }
+
+      // //13 Also check check_project_payment.php for each locked project
+      for (const pid of lockedIds) {
+        if (!pid) continue;
+        try {
+          const chkRes = await fetch(`../backend/check_project_payment.php?project_id=${encodeURIComponent(pid)}`, {
+            cache: 'no-store'
+          });
+          if (!chkRes.ok) continue;
+          const chk = await chkRes.json();
+          const isDone = Boolean(chk && chk.completed);
+          const payId = chk && chk.payment_id ? Number(chk.payment_id) : 0;
+          const nextVal = isDone ? { done: true, paymentId: payId } : null;
+          if (JSON.stringify(completedPaymentByProject[pid] || null) !== JSON.stringify(nextVal)) {
+            if (nextVal) {
+              completedPaymentByProject[pid] = nextVal;
+            } else {
+              delete completedPaymentByProject[pid];
+            }
+            changed = true;
+          }
+        } catch (e) {
+          // Keep current state if endpoint is absent
+        }
+      }
+
+      return changed;
+    }
+
+    // //14 Toggle small payout card if unpaid; if already paid, go straight to Page 17
     window.toggleClientPayoutCard = async function (projectId) {
       const pid = Number(projectId);
+      const paidInfo = completedPaymentByProject[pid];
+      if (paidInfo && paidInfo.done) {
+        window.location.href = getPaymentDoneUrl(pid, paidInfo.paymentId);
+        return;
+      }
+
       const cardEl = document.getElementById(`client-payout-card-${pid}`);
       if (!cardEl) return;
 
@@ -149,7 +228,7 @@
       await loadProjectPaymentDetails(pid);
     };
 
-    // //11 Load freelancer payment details from load_project_progress.php or show Pending Stage Details
+    // //15 Load freelancer payment details or show Pending Stage Details
     async function loadProjectPaymentDetails(projectId) {
       const pid = Number(projectId);
       const bodyEl = document.getElementById(`client-payout-details-text-${pid}`);
@@ -176,7 +255,7 @@
       }
     }
 
-    // //12 Fetch this client's posted projects and update the list + corner badge
+    // //16 Fetch this client's posted projects and update the list + corner badge
     async function loadPostedProjects() {
       const projectsBox = document.getElementById('posted-projects-list');
 
@@ -184,7 +263,7 @@
         const res = await fetch('../backend/load_client_proposals.php', { cache: 'no-store' });
         const text = await res.text();
 
-        // //13 Parse JSON safely and show raw server text if something broke
+        // //17 Parse JSON safely and show raw server text if something broke
         let data;
         try {
           data = JSON.parse(text);
@@ -198,10 +277,10 @@
           return;
         }
 
-        // //14 Sort newest projects first
+        // //18 Sort newest projects first
         const projects = (data.projects || []).slice().sort((a, b) => Number(b.project_id) - Number(a.project_id));
 
-        // //15 Update top-right corner profile badge with client name and initials
+        // //19 Update top-right corner profile badge with client name and initials
         const clientName =
           data.client_name ||
           (projects.length > 0 ? projects[0].client_name : '') ||
@@ -223,22 +302,31 @@
           ? `${clientName} (${companyName})`
           : clientName;
 
-        // //16 Skip re-rendering if nothing changed since last poll
+        // //20 Sync completed payments so paid buttons become Payment Done -> Page 17
+        const paymentChanged = await syncCompletedPayments(projects);
+
+        // //21 Skip re-rendering if neither projects nor completed payment state changed
         const signature = JSON.stringify(
-          projects.map(p => [
-            Number(p.project_id),
-            Number(p.proposal_count || 0),
-            p.project_status,
-            Number(p.accepted_freelancer_id || 0)
-          ])
+          projects.map(p => {
+            const pid = Number(p.project_id);
+            const paidInfo = completedPaymentByProject[pid];
+            return [
+              pid,
+              Number(p.proposal_count || 0),
+              p.project_status,
+              Number(p.accepted_freelancer_id || 0),
+              paidInfo && paidInfo.done ? 1 : 0,
+              paidInfo ? Number(paidInfo.paymentId || 0) : 0
+            ];
+          })
         );
 
-        if (signature === lastProjectsSignature) {
+        if (signature === lastProjectsSignature && !paymentChanged) {
           return;
         }
         lastProjectsSignature = signature;
 
-        // //17 Show empty message if client has not posted any projects yet
+        // //22 Show empty message if client has not posted any projects yet
         if (projects.length === 0) {
           projectsBox.innerHTML = `
             <div class="card-box mb-20">
@@ -249,7 +337,7 @@
           return;
         }
 
-        // //18 Render each project card with See Progress, compact Complete Payment, and small payout card
+        // //23 Render each project card: once paid, Complete Payment turns into Payment Done -> Page 17
         projectsBox.innerHTML = projects.map((p, i) => {
           const badge = i === 0 ? 'Most Recent • ' : '';
           const topClass = i === 0 ? 'proposal-card-top' : '';
@@ -258,6 +346,8 @@
           const statusUpper = String(p.project_status || '').trim().toUpperCase();
           const isLocked = statusUpper === 'IN_PROGRESS' || statusUpper === 'COMPLETED' || Number(p.accepted_freelancer_id || 0) > 0;
           const isCardOpen = openPayoutProjectIds.has(pid);
+          const paidInfo = completedPaymentByProject[pid];
+          const isPaymentDone = Boolean(paidInfo && paidInfo.done);
 
           const assignedFreelancer = p.accepted_freelancer_name
             ? ` • Assigned to: <strong>${escapeHtml(p.accepted_freelancer_name)}</strong>`
@@ -267,16 +357,20 @@
             ? `<span class="client-status-tag is-locked">Locked Project</span>`
             : `<span class="client-status-tag is-available">Available Proposals</span>`;
 
+          const paymentBtnHtml = isPaymentDone
+            ? `<a href="${getPaymentDoneUrl(pid, paidInfo.paymentId)}" class="btn-secondary btn-pay-sm">Payment Done →</a>`
+            : `<button type="button" class="btn-terracotta btn-pay-sm" onclick="window.toggleClientPayoutCard(${pid})">Complete Payment</button>`;
+
           const actionControl = isLocked
             ? `<div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; align-items:center;">
                  <a href="15_Project_Progress.html?project_id=${pid}" class="btn-secondary">See Progress →</a>
-                 <button type="button" class="btn-terracotta btn-pay-sm" onclick="window.toggleClientPayoutCard(${pid})">Complete Payment</button>
+                 ${paymentBtnHtml}
                </div>`
             : (proposalCount > 0
                 ? `<a href="12B_Project_Proposals.html?project_id=${pid}" class="btn-accept">View Proposals (${proposalCount}) →</a>`
                 : `<span class="subtext">No proposals yet</span>`);
 
-          const smallPaymentCardHtml = isLocked
+          const smallPaymentCardHtml = (isLocked && !isPaymentDone)
             ? `<div id="client-payout-card-${pid}" class="inline-payout-card" style="display:${isCardOpen ? 'block' : 'none'};">
                  <p class="section-eyebrow">Freelancer Payment Details • Project #${pid}</p>
                  <p class="subtext mt-6" id="client-payout-details-text-${pid}">
@@ -310,16 +404,18 @@
           `;
         }).join('');
 
-        // //19 Refresh details for any payout card that was already open
+        // //24 Refresh details for any payout card that was already open
         openPayoutProjectIds.forEach(pid => {
-          loadProjectPaymentDetails(pid);
+          if (!completedPaymentByProject[pid]) {
+            loadProjectPaymentDetails(pid);
+          }
         });
       } catch (err) {
         projectsBox.innerHTML = `<div class="card-box mb-20"><p class="subtext">Error loading projects: ${escapeHtml(err.message)}</p></div>`;
       }
     }
 
-    // //20 Run right away on load and check for updates every 8 seconds
+    // //25 Run right away on load and check for updates every 8 seconds
     loadPostedProjects();
     setInterval(loadPostedProjects, 8000);
   </script>

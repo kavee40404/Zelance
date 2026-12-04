@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
   <style>
-    /* //1 Compact button style for toggling the same-page Payment & Payment Details card */
+    /* //1 Compact button style for Payment & Payment Details and Payment Done */
     .btn-pay-sm {
       padding: 7px 13px;
       font-size: 0.84rem;
@@ -20,6 +20,7 @@
       align-items: center;
       gap: 6px;
       cursor: pointer;
+      text-decoration: none;
     }
 
     /* //2 Same-page card shown below the progress card when Payment & Payment Details is clicked */
@@ -31,12 +32,25 @@
       border-left: 4px solid #b76e50;
       border-radius: 12px;
     }
+
+    /* //3 Small badge shown on freelancer project cards once client payment is completed */
+    .freelancer-paid-tag {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
   </style>
 </head>
 
 <body>
 
-  <!-- //3 Top navigation bar with role-aware links and corner profile badge -->
+  <!-- //4 Top navigation bar with role-aware links and corner profile badge -->
   <header class="top-nav">
     <a href="01_Home_Landing.html" class="brand-wrap" aria-label="Zelance Home">
       <img src="images/zelance_logo.png" alt="Zelance" class="zelance-brand-logo">
@@ -58,10 +72,10 @@
     </nav>
   </header>
 
-  <!-- //4 Main container showing role-scoped ongoing projects and per-project progress controls -->
+  <!-- //5 Main container showing role-scoped ongoing projects and per-project progress controls -->
   <main class="stage-container" id="progress-main-container">
     <div class="mb-20" id="back-link-row">
-      <a href="12_Client_Review_Proposals.html" class="nav-link" id="back-link">&larr; Back to My Posted Projects</a>
+      <a href="12_Client_Review_Proposals.html" class="nav-link" id="back-link">← Back to My Posted Projects</a>
     </div>
 
     <section class="mb-20">
@@ -72,7 +86,7 @@
   </main>
 
   <script>
-    // //5 Safely escape text before inserting into HTML
+    // //6 Safely escape text before inserting into HTML
     function escapeHtml(value) {
       const amp = String.fromCharCode(38);
       const lt = String.fromCharCode(60);
@@ -88,7 +102,7 @@
         .replaceAll(sq, amp + '#39;');
     }
 
-    // //6 Update top-right corner badge and navigation links based on active role
+    // //7 Update top-right corner badge and navigation links based on active role
     function applyRoleChrome(role, userId, fallbackName, fallbackCompany) {
       const cleanRole = String(role || '').toUpperCase();
       const postLink = document.getElementById('nav-post-project');
@@ -129,7 +143,7 @@
       document.getElementById('user-corner-name').textContent = displayLabel;
     }
 
-    // //7 Toggle the 3-field bank details box on a freelancer's project card
+    // //8 Toggle the 3-field bank details box on a freelancer's project card
     window.togglePaymentBox = function (projectId) {
       const pid = Number(projectId);
       const box = document.getElementById(`payment-request-box-${pid}`);
@@ -141,7 +155,7 @@
       box.style.display = isHidden ? 'block' : 'none';
     };
 
-    // //8 Save freelancer bank details (3 separate fields) anytime with 100% completion notice
+    // //9 Save freelancer bank details (3 separate fields) anytime with 100% completion notice
     window.sendPaymentRequestForProject = async function (projectId, proposalId, freelancerId) {
       const statusEl = document.getElementById(`progress-save-status-${projectId}`);
       const methodEl = document.getElementById(`payout-method-${projectId}`);
@@ -190,7 +204,7 @@
       return savedOk;
     };
 
-    // //9 Submit progress update while preserving any previously saved payment tag
+    // //10 Submit progress update while preserving any previously saved payment tag
     window.submitProjectProgressCard = async function (formEl, projectId, proposalId, freelancerId, isPaymentRequest = false) {
       const statusEl = document.getElementById(`progress-save-status-${projectId}`);
       const pctInput = document.getElementById(`progress-percent-${projectId}`);
@@ -203,7 +217,7 @@
       const deliverableUrl = String(urlInput ? urlInput.value : '').trim();
 
       if (!notes) {
-        if (statusEl) statusEl.innerHTML = '<strong>Please enter milestone &amp; progress notes before saving.</strong>';
+        if (statusEl) statusEl.innerHTML = '<strong>Please enter milestone & progress notes before saving.</strong>';
         return false;
       }
 
@@ -263,8 +277,33 @@
       }
     };
 
-    // //10 Render one project card for the freelancer with 3 separate bank detail inputs
-    function renderFreelancerProjectCard(ap, progressRec, isHighlighted) {
+    // //11 Fetch completed payment map for freelancer ongoing projects
+    async function fetchFreelancerCompletedPaymentsMap(projectIds) {
+      const paidMap = {};
+      for (const rawPid of projectIds) {
+        const pid = Number(rawPid || 0);
+        if (!pid) continue;
+        try {
+          const res = await fetch(`../backend/check_project_payment.php?project_id=${encodeURIComponent(pid)}`, {
+            cache: 'no-store'
+          });
+          if (!res.ok) continue;
+          const info = await res.json();
+          if (info && info.completed) {
+            paidMap[pid] = {
+              done: true,
+              paymentId: Number(info.payment_id || 0)
+            };
+          }
+        } catch (e) {
+          // Keep unpaid if check fails
+        }
+      }
+      return paidMap;
+    }
+
+    // //12 Render one project card for the freelancer with bank inputs and completed-payment tag
+    function renderFreelancerProjectCard(ap, progressRec, isHighlighted, paidInfo = null) {
       const pid = Number(ap.project_id);
       const propId = Number(ap.proposal_id);
       const fid = Number(ap.freelancer_id);
@@ -289,15 +328,20 @@
         ? 'Payment Details Updated'
         : 'Request Payment';
 
+      const paidBadgeHtml = (paidInfo && paidInfo.done)
+        ? `<span class="freelancer-paid-tag">Payment Completed by Client${paidInfo.paymentId ? ` (#${paidInfo.paymentId})` : ''}</span>`
+        : '';
+
       return `
         <div class="card-box mb-20 ${isHighlighted ? 'proposal-card-top' : ''}" id="ongoing-project-card-${pid}" data-payment-tag="${escapeHtml(savedTag)}">
           <div class="proposal-header">
             <div>
-              <p class="section-eyebrow">Approved Proposal #${propId} &bull; Project #${pid} &bull; ${escapeHtml(ap.ai_area || 'AI Project')}</p>
+              <p class="section-eyebrow">Approved Proposal #${propId} • Project #${pid} • ${escapeHtml(ap.ai_area || 'AI Project')}</p>
               <h2 class="title card-title-sm mt-6">${escapeHtml(ap.project_title || ('Project #' + pid))}</h2>
+              ${paidBadgeHtml}
               <p class="subtext mt-6">
-                Client: <strong>${clientLabel}</strong> &bull; Agreed Bid: <strong>${bidText}</strong> &bull; Delivery: <strong>${escapeHtml(ap.delivery_days || 'TBD')} Days</strong> &bull; Project Status: <strong>${escapeHtml(ap.project_status || 'IN_PROGRESS')}</strong>
-                ${updatedAt ? ` &bull; Last Updated: <strong>${escapeHtml(updatedAt)}</strong>` : ''}
+                Client: <strong>${clientLabel}</strong> • Agreed Bid: <strong>${bidText}</strong> • Delivery: <strong>${escapeHtml(ap.delivery_days || 'TBD')} Days</strong> • Project Status: <strong>${escapeHtml(ap.project_status || 'IN_PROGRESS')}</strong>
+                ${updatedAt ? ` • Last Updated: <strong>${escapeHtml(updatedAt)}</strong>` : ''}
               </p>
             </div>
 
@@ -309,7 +353,7 @@
 
           <form class="mt-20" onsubmit="event.preventDefault(); window.submitProjectProgressCard(this, ${pid}, ${propId}, ${fid}, false);">
             <div class="form-group">
-              <label class="label" for="progress-percent-${pid}">Completion Percentage (0% &ndash; 100%)</label>
+              <label class="label" for="progress-percent-${pid}">Completion Percentage (0% – 100%)</label>
               <div class="input-box">
                 <input
                   type="number"
@@ -324,7 +368,7 @@
             </div>
 
             <div class="form-group mt-12">
-              <label class="label" for="progress-notes-${pid}">Milestone &amp; Progress Notes (Project #${pid})</label>
+              <label class="label" for="progress-notes-${pid}">Milestone & Progress Notes (Project #${pid})</label>
               <div class="textarea-box">
                 <textarea
                   id="progress-notes-${pid}"
@@ -351,7 +395,7 @@
 
             <div class="mt-20" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
               <button type="submit" class="btn-terracotta">
-                Save Progress for Project #${pid} <span>&rarr;</span>
+                Save Progress for Project #${pid} <span>→</span>
               </button>
               <button
                 type="button"
@@ -421,7 +465,7 @@
 
               <div class="mt-12">
                 <button type="button" class="btn-terracotta" onclick="window.sendPaymentRequestForProject(${pid}, ${propId}, ${fid})">
-                  Send Payment Details <span>&rarr;</span>
+                  Send Payment Details <span>→</span>
                 </button>
               </div>
             </div>
@@ -432,7 +476,7 @@
       `;
     }
 
-    // //11 Track whether the same-page Payment & Payment Details card is expanded in client view
+    // //13 Track whether the same-page Payment & Payment Details card is expanded in client view
     let isClientPaymentCardOpen = false;
 
     window.toggleClientSamePagePaymentCard = function () {
@@ -443,7 +487,63 @@
       }
     };
 
-    // //12 Load project details, accepted proposals, and saved progress for the active role
+    // //14 Build direct link to Page 17 receipt (17_Payment_Done.html)
+    function getClientPaymentDoneUrl(projectId, paymentId) {
+      const pid = Number(projectId);
+      const payId = Number(paymentId || 0);
+      return payId > 0
+        ? `17_Payment_Done.html?payment_id=${payId}&project_id=${pid}`
+        : `17_Payment_Done.html?project_id=${pid}`;
+    }
+
+    // //15 Check if payment for this project is already COMPLETED
+    async function checkCompletedPaymentForProject(projectId) {
+      const pid = Number(projectId || 0);
+      if (!pid) return { done: false, paymentId: 0 };
+
+      try {
+        const payRes = await fetch('../backend/load_payment_data.php', { cache: 'no-store' });
+        if (payRes.ok) {
+          const payData = await payRes.json();
+          const list = Array.isArray(payData.assignments)
+            ? payData.assignments
+            : (Array.isArray(payData.payments) ? payData.payments : []);
+          const match = list.find(
+            item => Number(item.project_id || 0) === pid &&
+              String(item.payment_status || item.status || '').trim().toUpperCase() === 'COMPLETED'
+          );
+          if (match) {
+            return {
+              done: true,
+              paymentId: Number(match.payment_id || 0)
+            };
+          }
+        }
+      } catch (e) {
+        // Fallback below
+      }
+
+      try {
+        const chkRes = await fetch(`../backend/check_project_payment.php?project_id=${encodeURIComponent(pid)}`, {
+          cache: 'no-store'
+        });
+        if (chkRes.ok) {
+          const chk = await chkRes.json();
+          if (chk && chk.completed) {
+            return {
+              done: true,
+              paymentId: Number(chk.payment_id || 0)
+            };
+          }
+        }
+      } catch (e) {
+        // Keep false if endpoint is absent
+      }
+
+      return { done: false, paymentId: 0 };
+    }
+
+    // //16 Load project details, accepted proposals, and saved progress for the active role
     async function loadProjectProgress(isRefresh = false) {
       const container = document.getElementById('project-progress-view');
       const params = new URLSearchParams(window.location.search);
@@ -506,7 +606,7 @@
           applyRoleChrome('CLIENT', sessionUserId, clientInfo.name, clientInfo.company);
         }
 
-        // //13 Freelancer view: list all ongoing (ACCEPTED) projects for this freelancer
+        // //17 Freelancer view: list all ongoing (ACCEPTED) projects with client payment badge when paid
         if (effectiveRole === 'FREELANCER') {
           const activeFid = sessionUserId > 0 ? sessionUserId : queryFreelancerId;
           const allAccepted = Array.isArray(data.accepted_proposals) ? data.accepted_proposals : [];
@@ -523,16 +623,20 @@
                 <h1 class="title card-title-sm mt-6">No Ongoing Approved Projects Yet</h1>
                 <p class="subtext proposal-body">Once a client accepts one of your proposals, that project will appear here so you can start working and update progress project by project until 100%.</p>
                 <div class="mt-20">
-                  <a href="14_Freelancer_Browse_Projects.html" class="btn-accept">Browse Available Projects &rarr;</a>
+                  <a href="14_Freelancer_Browse_Projects.html" class="btn-accept">Browse Available Projects →</a>
                 </div>
               </div>
             `;
             return;
           }
 
+          const freelancerPaidMap = await fetchFreelancerCompletedPaymentsMap(
+            myOngoing.map(ap => ap.project_id)
+          );
+
           container.innerHTML = `
             <div class="page-header-row">
-              <p class="section-eyebrow">Freelancer Workspace &bull; Ongoing Approved Projects (${myOngoing.length})</p>
+              <p class="section-eyebrow">Freelancer Workspace • Ongoing Approved Projects (${myOngoing.length})</p>
               <h1 class="page-title">My Ongoing Projects Progress</h1>
               <p class="page-subtext">You have been approved by clients for these projects. Update each project's completion percentage, notes, and deliverable link project by project until 100%.</p>
             </div>
@@ -540,13 +644,13 @@
               const pid = Number(ap.project_id);
               const progRec = allProgMap[String(pid)] || null;
               const isHighlighted = requestedId > 0 && pid === requestedId;
-              return renderFreelancerProjectCard(ap, progRec, isHighlighted);
+              return renderFreelancerProjectCard(ap, progRec, isHighlighted, freelancerPaidMap[pid] || null);
             }).join('')}
           `;
           return;
         }
 
-        // //14 Client view: show progress card and toggle a same-page Payment & Payment Details card
+        // //18 Client view: show progress card, toggle same-page payment details card, or link to Page 17 if paid
         const project = data.project;
         const accepted = data.accepted_proposal;
         const progress = data.progress;
@@ -561,9 +665,14 @@
           return;
         }
 
+        const pid = Number(project.project_id);
+        const paymentInfo = await checkCompletedPaymentForProject(pid);
+        const isPaymentDone = Boolean(paymentInfo && paymentInfo.done);
+        const page17Url = getClientPaymentDoneUrl(pid, paymentInfo.paymentId);
+
         const budgetDisplay = `LKR ${Number(project.budget || 0).toFixed(2)}`;
         const bidDisplay = accepted && accepted.bid_amount !== undefined
-          ? ` &bull; Agreed Bid: <strong>LKR ${Number(accepted.bid_amount).toFixed(2)}</strong>`
+          ? ` • Agreed Bid: <strong>LKR ${Number(accepted.bid_amount).toFixed(2)}</strong>`
           : '';
         const assignedName = accepted
           ? escapeHtml(accepted.freelancer_name || 'Assigned Freelancer')
@@ -573,11 +682,11 @@
           <div class="page-header-row">
             <div class="proposal-header">
               <div>
-                <p class="section-eyebrow">Project #${Number(project.project_id)} &bull; ${escapeHtml(project.ai_area)} &bull; ${escapeHtml(project.project_status)}</p>
+                <p class="section-eyebrow">Project #${pid} • ${escapeHtml(project.ai_area)} • ${escapeHtml(project.project_status)}</p>
                 <h1 class="page-title">${escapeHtml(project.project_title)}</h1>
                 <p class="page-subtext">${accepted
                   ? `Assigned Freelancer: <strong>${assignedName}</strong> (Proposal #${Number(accepted.proposal_id)})${bidDisplay}`
-                  : `Budget: <strong>${budgetDisplay}</strong> &bull; Waiting for a proposal to be accepted.`}</p>
+                  : `Budget: <strong>${budgetDisplay}</strong> • Waiting for a proposal to be accepted.`}</p>
               </div>
 
               <div>
@@ -596,21 +705,30 @@
           ? escapeHtml(progress.freelancer_name || (accepted && accepted.freelancer_name) || 'Assigned Freelancer')
           : '';
 
-        // //15 Same-page Payment & Payment Details card toggled by the button on the progress view
-        const samePagePaymentCardHtml = accepted
+        // //19 Once paid, turn button into Payment Done -> Page 17; otherwise keep Payment & Payment Details toggle
+        const progressPaymentBtnHtml = accepted
+          ? (isPaymentDone
+              ? `<a href="${page17Url}" class="btn-secondary btn-pay-sm">Payment Done →</a>`
+              : `<button type="button" class="btn-terracotta btn-pay-sm" onclick="window.toggleClientSamePagePaymentCard()">
+                   Payment & Payment Details
+                 </button>`)
+          : '';
+
+        // //20 Same-page Payment & Payment Details card shown only while unpaid
+        const samePagePaymentCardHtml = (accepted && !isPaymentDone)
           ? `
             <div id="client-same-page-payment-card" class="same-page-payment-card" style="display:${isClientPaymentCardOpen ? 'block' : 'none'};">
-              <p class="section-eyebrow">Payment &amp; Freelancer Payment Details (LKR)</p>
+              <p class="section-eyebrow">Payment & Freelancer Payment Details (LKR)</p>
               <p class="subtext mt-6">
                 ${paymentRequestText
                   ? `<strong>Freelancer Payment Details:</strong> ${escapeHtml(paymentRequestText)}`
                   : '<strong>Pending Stage Details:</strong> Freelancer has not uploaded payment details yet. Payment is released after 100% project completion.'}
               </p>
               <p class="subtext mt-6">
-                Agreed Amount: <strong>LKR ${Number(accepted.bid_amount || project.budget || 0).toFixed(2)}</strong> &bull; 5% platform fee is calculated automatically in checkout.
+                Agreed Amount: <strong>LKR ${Number(accepted.bid_amount || project.budget || 0).toFixed(2)}</strong> • 5% platform fee is calculated automatically in checkout.
               </p>
               <div class="mt-12" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                <a href="16_payment.html?project_id=${Number(project.project_id)}" class="btn-terracotta btn-pay-sm">Complete Payment &rarr;</a>
+                <a href="16_payment.html?project_id=${pid}" class="btn-terracotta btn-pay-sm">Complete Payment →</a>
               </div>
             </div>
           `
@@ -626,14 +744,8 @@
                 ? 'The freelancer has been notified of proposal acceptance. Once the freelancer submits updates for this project, they will appear here live.'
                 : 'Accept a freelancer proposal first so the freelancer can start working and submitting progress updates.'}</p>
 
-              ${accepted
-                ? `
-                  <div class="mt-20" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                    <button type="button" class="btn-terracotta btn-pay-sm" onclick="window.toggleClientSamePagePaymentCard()">
-                      Payment &amp; Payment Details
-                    </button>
-                  </div>
-                `
+              ${progressPaymentBtnHtml
+                ? `<div class="mt-20" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">${progressPaymentBtnHtml}</div>`
                 : ''
               }
 
@@ -648,7 +760,7 @@
           <div class="card-box mb-20 proposal-card-top">
             <div class="proposal-header">
               <div>
-                <p class="section-eyebrow">Submitted by ${submitterName} &bull; Updated: ${escapeHtml(progress.updated_at)}</p>
+                <p class="section-eyebrow">Submitted by ${submitterName} • Updated: ${escapeHtml(progress.updated_at)}</p>
                 <h2 class="title card-title-sm">Project Progress: ${Number(progress.progress_percent)}% Complete</h2>
               </div>
             </div>
@@ -660,14 +772,8 @@
               : ''
             }
 
-            ${accepted
-              ? `
-                <div class="mt-20" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
-                  <button type="button" class="btn-terracotta btn-pay-sm" onclick="window.toggleClientSamePagePaymentCard()">
-                    Payment &amp; Payment Details
-                  </button>
-                </div>
-              `
+            ${progressPaymentBtnHtml
+              ? `<div class="mt-20" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">${progressPaymentBtnHtml}</div>`
               : ''
             }
 
@@ -679,7 +785,7 @@
       }
     }
 
-    // //16 Load on open and refresh every 6 seconds
+    // //21 Load on open and refresh every 6 seconds
     loadProjectProgress(false);
     setInterval(() => loadProjectProgress(true), 6000);
   </script>
