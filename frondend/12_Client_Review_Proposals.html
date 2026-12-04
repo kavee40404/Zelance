@@ -62,9 +62,8 @@
 
   <!-- //4 Top navigation bar with client links and corner profile badge -->
   <header class="top-nav">
-    <a href="01_Home_Landing.html" class="brand-wrap">
-      <div class="star-icon"></div>
-      <span class="brand-title">Zelance</span>
+    <a href="01_Home_Landing.html" class="brand-wrap" aria-label="Zelance Home">
+      <img src="images/zelance_logo.png" alt="Zelance" class="zelance-brand-logo">
     </a>
 
     <nav class="nav-links">
@@ -77,7 +76,7 @@
         <span id="client-corner-name">Client Workspace</span>
       </div>
 
-      <a href="02_Login_Role.html" class="nav-link">Log Out</a>
+      <a href="../backend/logout.php" class="nav-link">Log Out</a>
     </nav>
   </header>
 
@@ -142,7 +141,7 @@
         : `17_Payment_Done.html?project_id=${pid}`;
     }
 
-    // //11 Check completed payment status from load_payment_data.php or check_project_payment.php
+    // //11 Check completed payment status from check_project_payment.php
     async function syncCompletedPayments(projects) {
       const lockedIds = projects
         .filter(p => {
@@ -153,30 +152,7 @@
 
       let changed = false;
 
-      // //12 First check load_payment_data.php if it includes payment_status / payment_id
-      try {
-        const payRes = await fetch('../backend/load_payment_data.php', { cache: 'no-store' });
-        if (payRes.ok) {
-          const payData = await payRes.json();
-          const list = Array.isArray(payData.assignments) ? payData.assignments : (Array.isArray(payData.payments) ? payData.payments : []);
-          list.forEach(item => {
-            const pid = Number(item.project_id || 0);
-            const status = String(item.payment_status || item.status || '').trim().toUpperCase();
-            if (pid > 0 && status === 'COMPLETED') {
-              const payId = Number(item.payment_id || 0);
-              const nextVal = { done: true, paymentId: payId };
-              if (JSON.stringify(completedPaymentByProject[pid] || null) !== JSON.stringify(nextVal)) {
-                completedPaymentByProject[pid] = nextVal;
-                changed = true;
-              }
-            }
-          });
-        }
-      } catch (e) {
-        // Fallback below
-      }
-
-      // //13 Also check check_project_payment.php for each locked project
+      // //12 Check check_project_payment.php for each locked project
       for (const pid of lockedIds) {
         if (!pid) continue;
         try {

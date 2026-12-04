@@ -8,6 +8,14 @@ header('Content-Type: application/json; charset=utf-8');
 // 2. Connect to ZelanceDB in SQL Server
 require_once __DIR__ . '/db_connect.php';
 
+$sessionRole = strtoupper((string)($_SESSION['role'] ?? ''));
+if ($sessionRole === 'FREELANCER' || $sessionRole === 'CLIENT') {
+    ob_clean();
+    http_response_code(403);
+    echo json_encode(['error' => 'Access denied: Only administrators can view the Admin Dashboard.']);
+    exit;
+}
+
 // 3. Read optional date filters for sp_generate_revenue_report
 $startDate = trim((string)($_GET['start_date'] ?? '2020-01-01'));
 $endDate   = trim((string)($_GET['end_date'] ?? date('Y-m-d', strtotime('+1 day'))));

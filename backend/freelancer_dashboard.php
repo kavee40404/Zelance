@@ -96,6 +96,11 @@ try {
     $stmt->execute([$user_id]);
     $raw_projects = $stmt->fetchAll();
 
+    // 7. Fetch currently saved skill IDs so 09_Skills_And_Services.html can pre-check them
+    $skillStmt = $conn->prepare("SELECT skill_id FROM FREELANCER_SKILLS WHERE freelancer_id = ?");
+    $skillStmt->execute([$user_id]);
+    $selected_skills = array_map('intval', $skillStmt->fetchAll(PDO::FETCH_COLUMN));
+
     $recommended_projects = [];
     foreach ($raw_projects as $row) {
         $recommended_projects[] = [
@@ -125,6 +130,7 @@ try {
             'review_count'        => (int) ($rating_stats['review_count'] ?? 0),
             'total_earnings'      => round($total_earnings, 2)
         ],
+        'selected_skills'      => $selected_skills,
         'recommended_projects' => $recommended_projects
     ]);
 

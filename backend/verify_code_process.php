@@ -2,6 +2,11 @@
 session_start();
 require_once 'db_connect.php';
 
+if ($_SERVER['REQUEST_METHOD'] != 'POST' || !isset($_SESSION['user_id']) || !isset($_SESSION['role'])) {
+    header("Location: ../frondend/02_Login_Role.html");
+    exit;
+}
+
 // 1. Join the 6 input boxes into one 6-digit code
 $code = $_POST['verification_code_1']
       . $_POST['verification_code_2']

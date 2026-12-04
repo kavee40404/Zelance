@@ -68,7 +68,19 @@ try {
         : intval($assignment['client_id']);
     $reviewee_id        = intval($assignment['freelancer_id']);
 
-    
+    $dupRevStmt = $conn->prepare("
+        SELECT TOP 1 review_id
+        FROM dbo.REVIEWS
+        WHERE assignment_id = :assignment_id
+    ");
+    $dupRevStmt->execute([':assignment_id' => $targetAssignmentId]);
+    if ($dupRevStmt->fetch()) {
+        $backUrl = ($sessionRole === 'ADMIN')
+            ? '../frondend/18_Admin_Dashboard.html'
+            : '../frondend/10_Client_Profile.php';
+        die("A review has already been submitted for this project contract. <a href='" . $backUrl . "'>Continue</a>");
+    }
+
     $conn->beginTransaction();
 
     $insStmt = $conn->prepare("
@@ -102,7 +114,11 @@ try {
     $conn->commit();
 
     
-    header("Location: ../frondend/10_Client_Profile.php");
+    if ($sessionRole === 'ADMIN') {
+        header("Location: ../frondend/18_Admin_Dashboard.html");
+    } else {
+        header("Location: ../frondend/10_Client_Profile.php");
+    }
     exit;
 } catch (Throwable $e) {
     if ($conn->inTransaction()) {

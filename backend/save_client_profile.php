@@ -2,6 +2,16 @@
 session_start();
 require_once 'db_connect.php';
 
+if ($_SERVER['REQUEST_METHOD'] != 'POST' || !isset($_SESSION['user_id'])) {
+    header("Location: ../frondend/02_Login_Role.html");
+    exit;
+}
+
+if (isset($_SESSION['role']) && $_SESSION['role'] != 'CLIENT') {
+    header("Location: ../frondend/02_Login_Role.html");
+    exit;
+}
+
 // 1. Get the logged-in user's ID from session
 $user_id = $_SESSION['user_id'];
 
