@@ -61,6 +61,22 @@ try {
     }
 
     $targetAssignmentId = intval($assignment['assignment_id']);
+
+    $dupPayStmt = $conn->prepare("
+        SELECT TOP 1 payment_id
+        FROM dbo.PAYMENTS
+        WHERE assignment_id = :assignment_id
+          AND UPPER(LTRIM(RTRIM(payment_status))) = 'COMPLETED'
+        ORDER BY payment_id DESC
+    ");
+    $dupPayStmt->execute([':assignment_id' => $targetAssignmentId]);
+    $existingPay = $dupPayStmt->fetch();
+
+    if ($existingPay && intval($existingPay['payment_id'] ?? 0) > 0) {
+        header("Location: ../frondend/17_Payment_Done.html?payment_id=" . intval($existingPay['payment_id']));
+        exit;
+    }
+
     $amount = $posted_amount > 0 ? $posted_amount : floatval($assignment['agreed_amount']);
 
     if ($amount <= 0) {
