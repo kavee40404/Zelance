@@ -39,9 +39,8 @@
 
   <!-- //3 Top navigation bar with client links and corner profile badge -->
   <header class="top-nav">
-    <a href="01_Home_Landing.html" class="brand-wrap">
-      <div class="star-icon"></div>
-      <span class="brand-title">Zelance</span>
+    <a href="01_Home_Landing.html" class="brand-wrap" aria-label="Zelance Home">
+      <img src="images/zelance_logo.png" alt="Zelance" class="zelance-brand-logo">
     </a>
 
     <nav class="nav-links">
@@ -54,7 +53,7 @@
         <span id="client-corner-name">Client Workspace</span>
       </div>
 
-      <a href="02_Login_Role.html" class="nav-link">Log Out</a>
+      <a href="../backend/logout.php" class="nav-link">Log Out</a>
     </nav>
   </header>
 
@@ -121,30 +120,6 @@
       if (!pid) return false;
 
       let changed = false;
-
-      try {
-        const payRes = await fetch('../backend/load_payment_data.php', { cache: 'no-store' });
-        if (payRes.ok) {
-          const payData = await payRes.json();
-          const list = Array.isArray(payData.assignments)
-            ? payData.assignments
-            : (Array.isArray(payData.payments) ? payData.payments : []);
-          const match = list.find(
-            item => Number(item.project_id || 0) === pid &&
-              String(item.payment_status || item.status || '').trim().toUpperCase() === 'COMPLETED'
-          );
-          if (match) {
-            const nextVal = { done: true, paymentId: Number(match.payment_id || 0) };
-            if (JSON.stringify(completedPaymentByProject[pid] || null) !== JSON.stringify(nextVal)) {
-              completedPaymentByProject[pid] = nextVal;
-              changed = true;
-            }
-            return changed;
-          }
-        }
-      } catch (e) {
-        // Fallback to check_project_payment.php below
-      }
 
       try {
         const chkRes = await fetch(`../backend/check_project_payment.php?project_id=${encodeURIComponent(pid)}`, {
@@ -234,7 +209,7 @@
     }
 
     // //14 Build proposal card: once paid, Complete Payment turns into Payment Done -> Page 17
-    function renderProposalCard(pr, idx) {
+    function renderProposalCard(pr, idx, isProjectLocked = false) {
       const topClass = idx === 0 ? 'proposal-card-top' : '';
       const priceClass = idx === 0 ? 'price-highlight' : 'price-regular';
 
@@ -248,7 +223,9 @@
 
       const msgText = pr.cover_letter ?? pr.message ?? '';
       const pid = Number(pr.project_id);
-      const isAccepted = pr.proposal_status === 'ACCEPTED';
+      const statusUpper = String(pr.proposal_status || 'PENDING').trim().toUpperCase();
+      const isAccepted = statusUpper === 'ACCEPTED';
+      const isClosedOrRejected = !isAccepted && (isProjectLocked || statusUpper === 'REJECTED' || statusUpper === 'NOT_SELECTED');
       const isCardOpen = openProposalPayoutIds.has(pid);
       const paidInfo = completedPaymentByProject[pid];
       const isPaymentDone = Boolean(paidInfo && paidInfo.done);
@@ -291,11 +268,13 @@
               ? `<span class="subtext"><strong>Accepted</strong></span>
                  <a href="15_Project_Progress.html?project_id=${pid}" class="btn-accept">View Progress →</a>
                  ${paymentBtnHtml}`
-              : `<form method="post" action="../backend/accept_proposal.php">
-                   <input type="hidden" name="proposal_id" value="${Number(pr.proposal_id)}">
-                   <input type="hidden" name="project_id" value="${pid}">
-                   <button type="submit" class="btn-accept">Accept Proposal & Fund Escrow →</button>
-                 </form>`
+              : (isClosedOrRejected
+                  ? `<span class="subtext"><strong>${statusUpper === 'REJECTED' || statusUpper === 'NOT_SELECTED' ? 'Not Selected' : 'Project Assigned'}</strong></span>`
+                  : `<form method="post" action="../backend/accept_proposal.php">
+                       <input type="hidden" name="proposal_id" value="${Number(pr.proposal_id)}">
+                       <input type="hidden" name="project_id" value="${pid}">
+                       <button type="submit" class="btn-accept">Accept Proposal →</button>
+                     </form>`)
             }
           </div>
 
@@ -404,7 +383,11 @@
 
           ${proposals.length === 0
             ? renderWaitingBox(activeProject.project_title)
-            : proposals.map((pr, idx) => renderProposalCard(pr, idx)).join('')
+            : (() => {
+                const projLocked = String(activeProject.project_status || '').trim().toUpperCase() !== 'OPEN'
+                  || proposals.some(item => String(item.proposal_status || '').trim().toUpperCase() === 'ACCEPTED');
+                return proposals.map((pr, idx) => renderProposalCard(pr, idx, projLocked)).join('');
+              })()
           }
         `;
 

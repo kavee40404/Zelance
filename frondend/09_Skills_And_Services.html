@@ -89,5 +89,20 @@
     </div>
   </main>
 
+  <script>
+    fetch('../backend/freelancer_dashboard.php', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(data => {
+        if (!Array.isArray(data.selected_skills)) return;
+        const saved = new Set(data.selected_skills.map(id => String(id)));
+        document.querySelectorAll('input[name="skills[]"]').forEach(cb => {
+          if (saved.has(String(cb.value))) {
+            cb.checked = true;
+          }
+        });
+      })
+      .catch(() => {});
+  </script>
+
 </body>
 </html>

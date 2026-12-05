@@ -3,11 +3,28 @@ session_start();
 require_once 'db_connect.php';
 require_once 'mailer.php';
 
+if ($_SERVER['REQUEST_METHOD'] != 'POST') {
+    header("Location: ../frondend/03_Freelancer_Register.html");
+    exit;
+}
+
 //getting values from html file
 $full_name = $_POST['full_name'];
 $email     = $_POST['email'];
 $password  = $_POST['password_hash'];
 $role      = $_POST['role'];
+
+// Check confirm password when submitted (Freelancer sign up)
+if (isset($_POST['confirm_password']) && $password != $_POST['confirm_password']) {
+    die("Passwords do not match! <a href='javascript:history.back()'>Go back</a>");
+}
+
+// Prevent ugly database fatal error if email already exists
+$check = $conn->prepare("SELECT user_id FROM USERS WHERE email = ?");
+$check->execute([$email]);
+if ($check->fetch()) {
+    die("This email is already registered. <a href='../frondend/02_Login_Role.html'>Log in instead</a> or <a href='javascript:history.back()'>Go back</a>");
+}
 
 // 2. Scramble (hash) the password before saving
 $hashed_password = password_hash($password, PASSWORD_DEFAULT);

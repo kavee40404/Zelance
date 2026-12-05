@@ -7,7 +7,9 @@
   <title>Zelance - Available Projects</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="css/zelance.css">
   <style>
     /* 1. Popup modal overlay and centered card styling */
@@ -138,14 +140,17 @@
     <div class="page-header-row">
       <p class="section-eyebrow" id="freelancer-id-label">Freelancer Workspace • Active Freelancer</p>
       <h1 class="page-title">Available Projects</h1>
-      <p class="page-subtext">Browse client projects, submit proposals in LKR, and track approval or project locking until 100% completion.</p>
+      <p class="page-subtext">Browse client projects, submit proposals in LKR, and track approval or project locking
+        until 100% completion.</p>
     </div>
 
     <!-- 3. Projects list (OPEN and locked/assigned projects) -->
     <section class="mb-20">
       <div class="card-box">
         <h2 class="title card-title-sm">Client Projects Marketplace</h2>
-        <p class="subtext mt-6">Choose an open project to send your proposal. Once sent, you see a <strong>Pending Approval by Client</strong> button and cannot re-bid unless unlocked.</p>
+        <p class="subtext mt-6">Choose an open project to send your proposal. Once sent, you see a <strong>Pending
+            Approval by Client</strong> button and cannot re-bid unless unlocked.</p>
+        <p class="subtext mt-6" id="active-filter-bar" style="display:none;"></p>
 
         <div id="available-projects-list" class="mt-20">
           <p class="subtext"><strong>Loading projects...</strong></p>
@@ -164,7 +169,8 @@
   </main>
 
   <!-- 5. Popup modal box opened only when clicking Choose Project on an unsubmitted open project -->
-  <div id="proposal-modal" class="proposal-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-project-title">
+  <div id="proposal-modal" class="proposal-modal-backdrop" role="dialog" aria-modal="true"
+    aria-labelledby="modal-project-title">
     <div class="proposal-modal-box">
       <div class="proposal-modal-top">
         <div>
@@ -172,7 +178,8 @@
           <h2 class="title card-title-sm mt-6" id="modal-project-title">Send Proposal</h2>
           <p class="subtext mt-6" id="modal-project-encouragement"></p>
         </div>
-        <button type="button" class="proposal-modal-close" id="close-proposal-modal" onclick="closeProposalModal()">Close ×</button>
+        <button type="button" class="proposal-modal-close" id="close-proposal-modal"
+          onclick="closeProposalModal()">Close ×</button>
       </div>
 
       <p class="subtext mt-12" id="modal-project-description"></p>
@@ -206,7 +213,8 @@
         <div class="form-group mt-12">
           <label class="label">Proposal Message / Cover Letter</label>
           <div class="textarea-box">
-            <textarea name="cover_letter" id="cover-letter-input" rows="4" required placeholder="Write your proposal for this project..."></textarea>
+            <textarea name="cover_letter" id="cover-letter-input" rows="4" required
+              placeholder="Write your proposal for this project..."></textarea>
           </div>
         </div>
 
@@ -408,14 +416,17 @@
       const listEl = document.getElementById('available-projects-list');
 
       if (!availableProjects.length) {
-        listEl.innerHTML = `<p class="subtext">No client projects available right now.</p>`;
+        listEl.innerHTML = `<p class="subtext">No client projects match your filter right now. <a href="14_Freelancer_Browse_Projects.html" class="register-link">Show All Projects</a></p>`;
         return;
       }
+
+      const params = new URLSearchParams(window.location.search);
+      const highlightPid = Number(params.get('project_id') || 0);
 
       listEl.innerHTML = availableProjects.map(p => {
         const pid = Number(p.project_id);
         const count = Number(p.proposal_count || 0);
-        const isChosen = pid === Number(chosenProjectId);
+        const isChosen = pid === Number(chosenProjectId) || (highlightPid > 0 && pid === highlightPid);
         const companyName = p.company_name ? escapeHtml(p.company_name) : 'Client Organization';
         const posterName = p.client_name ? escapeHtml(p.client_name) : ('Client #' + Number(p.client_id));
         const statusUpper = String(p.project_status || '').trim().toUpperCase();
@@ -616,13 +627,39 @@
         await syncFreelancerProposalsFromServer(data);
 
         const publicProjects = Array.isArray(data.all_projects) ? data.all_projects : [];
+        const params = new URLSearchParams(window.location.search);
+        const qParam = String(params.get('q') || '').trim().toLowerCase();
+        const areaParam = String(params.get('ai_area') || '').trim().toUpperCase();
+        const pidParam = Number(params.get('project_id') || 0);
 
         availableProjects = publicProjects
           .filter(p => {
             const st = String(p.project_status || '').trim().toUpperCase();
-            return st === 'OPEN' || st === 'IN_PROGRESS';
+            if (st !== 'OPEN' && st !== 'IN_PROGRESS') return false;
+            if (pidParam > 0 && Number(p.project_id) !== pidParam) return false;
+            if (areaParam && String(p.ai_area || '').trim().toUpperCase() !== areaParam) return false;
+            if (qParam) {
+              const hay = `${p.project_title || ''} ${p.description || ''} ${p.ai_area || ''} ${p.company_name || ''}`.toLowerCase();
+              if (!hay.includes(qParam)) return false;
+            }
+            return true;
           })
           .sort((a, b) => Number(b.project_id) - Number(a.project_id));
+
+        const filterBarEl = document.getElementById('active-filter-bar');
+        if (filterBarEl) {
+          const activeParts = [];
+          if (pidParam > 0) activeParts.push(`Project #${pidParam}`);
+          if (areaParam) activeParts.push(`AI Area: ${escapeHtml(areaParam)}`);
+          if (qParam) activeParts.push(`Keyword: "${escapeHtml(qParam)}"`);
+          if (activeParts.length) {
+            filterBarEl.style.display = 'block';
+            filterBarEl.innerHTML = `<strong>Filtered by:</strong> ${activeParts.join(' • ')} &nbsp; <a href="14_Freelancer_Browse_Projects.html" class="register-link">Show All Projects</a>`;
+          } else {
+            filterBarEl.style.display = 'none';
+            filterBarEl.innerHTML = '';
+          }
+        }
 
         renderAvailableProjectsList();
         renderSentProposalsNotice();
@@ -720,4 +757,5 @@
   </script>
 
 </body>
+
 </html>

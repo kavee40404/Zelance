@@ -8,7 +8,14 @@ header('Content-Type: application/json; charset=utf-8');
 // 2. Connect to ZelanceDB in SQL Server
 require_once __DIR__ . '/db_connect.php';
 
-// 3. Read session identity and request fields
+// 3. Require POST and read session identity and request fields
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    ob_clean();
+    http_response_code(405);
+    echo json_encode(['error' => 'Method not allowed.']);
+    exit;
+}
+
 $sessionRole   = strtoupper((string)($_SESSION['role'] ?? ''));
 $sessionUserId = intval($_SESSION['user_id'] ?? 0);
 $action        = strtolower(trim((string)($_POST['action'] ?? 'save_progress')));
@@ -19,6 +26,13 @@ $freelancerId  = ($sessionRole === 'FREELANCER' && $sessionUserId > 0)
     : intval($_POST['freelancer_id'] ?? ($_SESSION['freelancer_id'] ?? 0));
 
 try {
+    if ($sessionRole === 'CLIENT') {
+        ob_clean();
+        http_response_code(403);
+        echo json_encode(['error' => 'Access denied: Clients cannot submit freelancer proposals or progress updates.']);
+        exit;
+    }
+
     if ($projectId <= 0) {
         ob_clean();
         http_response_code(400);
@@ -42,6 +56,15 @@ try {
             ob_clean();
             http_response_code(400);
             echo json_encode(['error' => 'Active freelancer account not found.']);
+            exit;
+        }
+
+        $flCheckStmt = $conn->prepare("SELECT freelancer_id FROM dbo.FREELANCERS WHERE freelancer_id = :fl_id");
+        $flCheckStmt->execute([':fl_id' => $freelancerId]);
+        if (!$flCheckStmt->fetch()) {
+            ob_clean();
+            http_response_code(400);
+            echo json_encode(['error' => 'Please complete Step 1 of your freelancer profile first before submitting proposals.']);
             exit;
         }
 
@@ -157,7 +180,7 @@ try {
         exit;
     }
 
-    // 9. Verify accepted proposal / freelancer for this project
+    // 9. Verify accepted proposal / freelancer ownership for this project
     $accStmt = $conn->prepare("
         SELECT TOP 1 proposal_id, freelancer_id
         FROM dbo.PROPOSALS
@@ -168,12 +191,25 @@ try {
     $accStmt->execute([':acc_pid' => $projectId]);
     $accRow = $accStmt->fetch();
 
-    if ($proposalId <= 0 && $accRow) {
+    if (!$accRow) {
+        ob_clean();
+        http_response_code(400);
+        echo json_encode(['error' => 'No approved freelancer found for this project.']);
+        exit;
+    }
+
+    $accFreelancerId = intval($accRow['freelancer_id'] ?? 0);
+    if ($freelancerId > 0 && $freelancerId !== $accFreelancerId) {
+        ob_clean();
+        http_response_code(403);
+        echo json_encode(['error' => 'Access denied: Only the approved freelancer for this project can update its progress.']);
+        exit;
+    }
+
+    if ($proposalId <= 0) {
         $proposalId = intval($accRow['proposal_id'] ?? 0);
     }
-    if ($freelancerId <= 0 && $accRow) {
-        $freelancerId = intval($accRow['freelancer_id'] ?? 0);
-    }
+    $freelancerId = $accFreelancerId;
 
     if ($freelancerId <= 0) {
         ob_clean();

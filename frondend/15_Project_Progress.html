@@ -68,7 +68,7 @@
         <span id="user-corner-name">Zelance Workspace</span>
       </div>
 
-      <a href="02_Login_Role.html" class="nav-link">Log Out</a>
+      <a href="../backend/logout.php" class="nav-link">Log Out</a>
     </nav>
   </header>
 
@@ -321,9 +321,26 @@
         ? `${escapeHtml(companyVal)} (${escapeHtml(contactVal)})`
         : escapeHtml(companyVal || contactVal || 'Client Organization');
 
-      const existingPaymentMatch = notes.match(/\[PAYMENT REQUEST:[^\]]*\]/i);
+      const existingPaymentMatch = notes.match(/\[PAYMENT REQUEST:([^\]]*)\]/i);
       const savedTag = existingPaymentMatch ? existingPaymentMatch[0] : '';
       const hasPaymentSent = Boolean(savedTag);
+      const cleanNotesVal = notes.replace(/\n?\[PAYMENT REQUEST:[^\]]*\]/gi, '').trim();
+
+      let savedMethod = 'BANK_TRANSFER';
+      let savedBank = '';
+      let savedAccount = '';
+      let savedHolder = '';
+      if (existingPaymentMatch && existingPaymentMatch[1]) {
+        const mMethod = existingPaymentMatch[1].match(/Method=([^|\]]+)/i);
+        const mBank   = existingPaymentMatch[1].match(/Bank=([^|\]]+)/i);
+        const mAcc    = existingPaymentMatch[1].match(/Account=([^|\]]+)/i);
+        const mHolder = existingPaymentMatch[1].match(/Holder=([^|\]]+)/i);
+        if (mMethod && mMethod[1].trim() && mMethod[1].trim() !== '-') savedMethod = mMethod[1].trim();
+        if (mBank && mBank[1].trim() && mBank[1].trim() !== '-') savedBank = mBank[1].trim();
+        if (mAcc && mAcc[1].trim() && mAcc[1].trim() !== '-') savedAccount = mAcc[1].trim();
+        if (mHolder && mHolder[1].trim() && mHolder[1].trim() !== '-') savedHolder = mHolder[1].trim();
+      }
+
       const paymentBtnLabel = hasPaymentSent
         ? 'Payment Details Updated'
         : 'Request Payment';
@@ -376,7 +393,7 @@
                   rows="3"
                   required
                   placeholder="Write your progress update for this specific project..."
-                >${escapeHtml(notes)}</textarea>
+                >${escapeHtml(cleanNotesVal)}</textarea>
               </div>
             </div>
 
@@ -419,10 +436,10 @@
                 <label class="label" for="payout-method-${pid}">Payment Method</label>
                 <div class="input-box">
                   <select id="payout-method-${pid}" name="payout_method">
-                    <option value="BANK_TRANSFER">Bank Transfer (LKR)</option>
-                    <option value="ONLINE_TRANSFER">Online Transfer</option>
-                    <option value="CARD">Debit / Credit Card</option>
-                    <option value="MOBILE_WALLET">Mobile / Online Transfer</option>
+                    <option value="BANK_TRANSFER"${savedMethod === 'BANK_TRANSFER' ? ' selected' : ''}>Bank Transfer (LKR)</option>
+                    <option value="ONLINE_TRANSFER"${savedMethod === 'ONLINE_TRANSFER' ? ' selected' : ''}>Online Transfer</option>
+                    <option value="CARD"${savedMethod === 'CARD' ? ' selected' : ''}>Debit / Credit Card</option>
+                    <option value="MOBILE_WALLET"${savedMethod === 'MOBILE_WALLET' ? ' selected' : ''}>Mobile / Online Transfer</option>
                   </select>
                 </div>
               </div>
@@ -434,6 +451,7 @@
                     type="text"
                     id="payout-bank-${pid}"
                     name="payout_bank"
+                    value="${escapeHtml(savedBank)}"
                     placeholder="e.g. Commercial Bank, BOC, Sampath Bank, HNB"
                   >
                 </div>
@@ -446,6 +464,7 @@
                     type="text"
                     id="payout-account-num-${pid}"
                     name="payout_account_num"
+                    value="${escapeHtml(savedAccount)}"
                     placeholder="e.g. 001234567890"
                   >
                 </div>
@@ -458,6 +477,7 @@
                     type="text"
                     id="payout-holder-${pid}"
                     name="payout_holder"
+                    value="${escapeHtml(savedHolder)}"
                     placeholder="e.g. Full name on the bank account"
                   >
                 </div>
@@ -500,28 +520,6 @@
     async function checkCompletedPaymentForProject(projectId) {
       const pid = Number(projectId || 0);
       if (!pid) return { done: false, paymentId: 0 };
-
-      try {
-        const payRes = await fetch('../backend/load_payment_data.php', { cache: 'no-store' });
-        if (payRes.ok) {
-          const payData = await payRes.json();
-          const list = Array.isArray(payData.assignments)
-            ? payData.assignments
-            : (Array.isArray(payData.payments) ? payData.payments : []);
-          const match = list.find(
-            item => Number(item.project_id || 0) === pid &&
-              String(item.payment_status || item.status || '').trim().toUpperCase() === 'COMPLETED'
-          );
-          if (match) {
-            return {
-              done: true,
-              paymentId: Number(match.payment_id || 0)
-            };
-          }
-        }
-      } catch (e) {
-        // Fallback below
-      }
 
       try {
         const chkRes = await fetch(`../backend/check_project_payment.php?project_id=${encodeURIComponent(pid)}`, {
